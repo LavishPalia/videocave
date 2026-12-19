@@ -12,7 +12,8 @@ import { formatDuration } from "@/utils/formatDuration";
 import { VIEW_FORMATTER } from "@/components/VideoGridItems";
 import { formatTimeAgo } from "@/utils/formatTimeAgo";
 import { useToggleSubscriptionMutation } from "@/slices/subscriptionsApiSlice";
-import { useAppDispatch } from "@/app/hooks";
+import { useAppDispatch, useAppSelector } from "@/app/hooks";
+import SignInPopover from "@/components/SignInPopover";
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { FaCircleCheck } from "react-icons/fa6";
@@ -50,7 +51,10 @@ const Channel = () => {
   const [toggleSubscription, { isLoading: isTogglingSubscription }] =
     useToggleSubscriptionMutation();
 
-  const { data: loggedInUser } = useGetCurrentUserQuery(null);
+  const { isLoggedIn } = useAppSelector((state) => state.auth);
+  const { data: loggedInUser } = useGetCurrentUserQuery(null, {
+    skip: !isLoggedIn,
+  });
 
   const [isSubscribed, setIsSubscribed] = useState(channel?.data?.isSubscribed);
   const [subscribersCount, setSubscribersCount] = useState<number>(
@@ -133,20 +137,32 @@ const Channel = () => {
                   {loggedInUser?.data?._id === channel?.data?._id && (
                     <p>email : {channel.data.email}</p>
                   )}
-                  {loggedInUser?.data?._id !== channel?.data?._id && (
-                    <Button
-                      onClick={() => handleToggleSubscription(channel.data._id)}
-                      className="flex items-center justify-center w-full gap-2 px-3 mt-2 text-sm text-gray-100 dark:bg-gray-700 rounded-3xl sm:w-max sm:mt-0"
-                      disabled={isTogglingSubscription}
-                    >
-                      {isSubscribed ? (
-                        <BellRing size={20} />
-                      ) : (
-                        <Bell size={20} />
-                      )}
-                      <span>{isSubscribed ? "Subscribed" : "Subscribe"}</span>
-                    </Button>
-                  )}
+                  {(!isLoggedIn ||
+                    loggedInUser?.data?._id !== channel?.data?._id) &&
+                    (isLoggedIn ? (
+                      <Button
+                        onClick={() => handleToggleSubscription(channel.data._id)}
+                        className="flex items-center justify-center w-full gap-2 px-3 mt-2 text-sm text-gray-100 dark:bg-gray-700 rounded-3xl sm:w-max sm:mt-0"
+                        disabled={isTogglingSubscription}
+                      >
+                        {isSubscribed ? (
+                          <BellRing size={20} />
+                        ) : (
+                          <Bell size={20} />
+                        )}
+                        <span>{isSubscribed ? "Subscribed" : "Subscribe"}</span>
+                      </Button>
+                    ) : (
+                      <SignInPopover
+                        title="Want to subscribe to this channel?"
+                        description="Sign in to subscribe to this channel."
+                      >
+                        <Button className="flex items-center justify-center w-full gap-2 px-3 mt-2 text-sm text-gray-100 dark:bg-gray-700 rounded-3xl sm:w-max sm:mt-0">
+                          <Bell size={20} />
+                          <span>Subscribe</span>
+                        </Button>
+                      </SignInPopover>
+                    ))}
                 </div>
               </div>
 

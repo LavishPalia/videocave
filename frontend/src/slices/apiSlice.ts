@@ -62,7 +62,7 @@ const baseQueryWithReauth: BaseQueryFn<
 
   let result = await baseQuery(args, api, extraOptions);
 
-  if (result.error && result.error.status === 401) {
+  if (result.error && result.error.status === 401 && state.auth.isLoggedIn) {
     console.error("Unauthorized! Logging out...");
     api.dispatch(logoutUser("Session expired, please login again"));
     window.location.href = "/login"; // Redirect to login

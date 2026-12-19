@@ -13,7 +13,8 @@ import { Bell, BellRing } from "lucide-react";
 import { useToggleSubscriptionMutation } from "@/slices/subscriptionsApiSlice";
 import { toast } from "react-toastify";
 import { saveUserSubscriptions } from "@/slices/subscriptionsSlice";
-import { useAppDispatch } from "@/app/hooks";
+import { useAppDispatch, useAppSelector } from "@/app/hooks";
+import SignInPopover from "@/components/SignInPopover";
 
 interface IVideo {
   _id: string;
@@ -43,6 +44,7 @@ const SearchScreen = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
+  const { isLoggedIn } = useAppSelector((state) => state.auth);
 
   const searchParams = new URLSearchParams(location.search);
   const initialQuery = searchParams.get("query");
@@ -124,20 +126,33 @@ const SearchScreen = () => {
         {channel.subscriberCount} subscribers
       </p> */}
 
-      <Button
-        onClick={() => handleToggleSubscription(channel._id)}
-        className="flex items-center justify-center w-full gap-3 px-6 mt-2 text-lg text-gray-200 dark:bg-gray-800 rounded-3xl sm:w-max sm:mt-0"
-        disabled={isTogglingSubscription}
-      >
-        {channel.isSubscribedByCurrentUser ? (
-          <BellRing size={20} />
-        ) : (
-          <Bell size={20} />
-        )}
-        <span>
-          {channel.isSubscribedByCurrentUser ? "Subscribed" : "Subscribe"}
-        </span>
-      </Button>
+      {isLoggedIn ? (
+        <Button
+          onClick={() => handleToggleSubscription(channel._id)}
+          className="flex items-center justify-center w-full gap-3 px-6 mt-2 text-lg text-gray-200 dark:bg-gray-800 rounded-3xl sm:w-max sm:mt-0"
+          disabled={isTogglingSubscription}
+        >
+          {channel.isSubscribedByCurrentUser ? (
+            <BellRing size={20} />
+          ) : (
+            <Bell size={20} />
+          )}
+          <span>
+            {channel.isSubscribedByCurrentUser ? "Subscribed" : "Subscribe"}
+          </span>
+        </Button>
+      ) : (
+        <SignInPopover
+          title="Want to subscribe to this channel?"
+          description="Sign in to subscribe to this channel."
+          align="end"
+        >
+          <Button className="flex items-center justify-center w-full gap-3 px-6 mt-2 text-lg text-gray-200 dark:bg-gray-800 rounded-3xl sm:w-max sm:mt-0">
+            <Bell size={20} />
+            <span>Subscribe</span>
+          </Button>
+        </SignInPopover>
+      )}
     </div>
   );
 

@@ -9,7 +9,9 @@ import {
 import { RiPlayList2Line, RiShareForwardLine } from "react-icons/ri";
 import CreatePlaylist from "../CreatePlaylist";
 import React, { useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import NewPlaylist from "../NewPlaylist";
+import { useAppSelector } from "@/app/hooks";
 
 interface VideoOptionsMenuProps {
   videoId: string;
@@ -25,6 +27,11 @@ const VideoOptionsMenu = ({
   onDeleteVideoFromPlaylist,
 }: VideoOptionsMenuProps) => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [showSignInPrompt, setShowSignInPrompt] = useState(false);
+  const { isLoggedIn } = useAppSelector((state) => state.auth);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const redirectPath = encodeURIComponent(location.pathname + location.search);
 
   const [dialogState, setDialogState] = useState<"none" | "create" | "new">(
     "none"
@@ -34,14 +41,24 @@ const VideoOptionsMenu = ({
   const openNewPlaylist = () => setDialogState("new");
   const closeDialogs = () => setDialogState("none");
 
-  const handleCreatePlaylistClick = () => {
+  const handleSaveClick = () => {
+    if (!isLoggedIn) {
+      setShowSignInPrompt(true);
+      return;
+    }
     openCreatePlaylist();
     setDropdownOpen(false); // Close the dropdown
   };
 
   return (
     <>
-      <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen}>
+      <DropdownMenu
+        open={dropdownOpen}
+        onOpenChange={(open) => {
+          setDropdownOpen(open);
+          if (!open) setShowSignInPrompt(false);
+        }}
+      >
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
@@ -52,43 +69,67 @@ const VideoOptionsMenu = ({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-64 p-2 bg-[#202021]">
-          <DropdownMenuGroup className="space-y-2">
-            <div
-              className="flex items-center justify-start gap-2 p-1 rounded-md cursor-pointer hover:bg-secondary-marginal-dark"
-              onClick={() => setDropdownOpen(false)}
-            >
-              <Clock size={20} />
-              <span className="text-[16px]">Save to Watch Later</span>
+          {showSignInPrompt ? (
+            <div className="p-3 text-center">
+              <p className="text-sm font-semibold">
+                Want to watch this again later?
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Sign in to add this video to a playlist.
+              </p>
+              <Button
+                onClick={() => navigate(`/login?redirect=${redirectPath}`)}
+                className="w-full mt-3 rounded-full font-semibold"
+                size="sm"
+              >
+                Sign in
+              </Button>
             </div>
-            <div
-              className="flex items-center justify-start gap-2 p-1 rounded-md cursor-pointer hover:bg-secondary-marginal-dark"
-              onClick={handleCreatePlaylistClick}
-            >
-              <RiPlayList2Line size={20} />
-              <span className="text-[16px]">Save to Playlist</span>
-            </div>
-            {listId && playlistName && (
+          ) : (
+            <DropdownMenuGroup className="space-y-2">
               <div
                 className="flex items-center justify-start gap-2 p-1 rounded-md cursor-pointer hover:bg-secondary-marginal-dark"
                 onClick={() => {
-                  if (onDeleteVideoFromPlaylist) {
-                    onDeleteVideoFromPlaylist(videoId);
+                  if (!isLoggedIn) {
+                    setShowSignInPrompt(true);
+                    return;
                   }
                   setDropdownOpen(false);
                 }}
               >
-                <Trash2 size={20} />
-                <span className="text-[16px]">Remove from {playlistName}</span>
+                <Clock size={20} />
+                <span className="text-[16px]">Save to Watch Later</span>
               </div>
-            )}
-            <div
-              className="flex items-center justify-start gap-2 p-1 rounded-md cursor-pointer hover:bg-secondary-marginal-dark"
-              onClick={() => setDropdownOpen(false)}
-            >
-              <RiShareForwardLine size={20} />
-              <span className="text-[16px]">Share</span>
-            </div>
-          </DropdownMenuGroup>
+              <div
+                className="flex items-center justify-start gap-2 p-1 rounded-md cursor-pointer hover:bg-secondary-marginal-dark"
+                onClick={handleSaveClick}
+              >
+                <RiPlayList2Line size={20} />
+                <span className="text-[16px]">Save to Playlist</span>
+              </div>
+              {listId && playlistName && (
+                <div
+                  className="flex items-center justify-start gap-2 p-1 rounded-md cursor-pointer hover:bg-secondary-marginal-dark"
+                  onClick={() => {
+                    if (onDeleteVideoFromPlaylist) {
+                      onDeleteVideoFromPlaylist(videoId);
+                    }
+                    setDropdownOpen(false);
+                  }}
+                >
+                  <Trash2 size={20} />
+                  <span className="text-[16px]">Remove from {playlistName}</span>
+                </div>
+              )}
+              <div
+                className="flex items-center justify-start gap-2 p-1 rounded-md cursor-pointer hover:bg-secondary-marginal-dark"
+                onClick={() => setDropdownOpen(false)}
+              >
+                <RiShareForwardLine size={20} />
+                <span className="text-[16px]">Share</span>
+              </div>
+            </DropdownMenuGroup>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
 

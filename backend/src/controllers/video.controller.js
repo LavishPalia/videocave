@@ -195,60 +195,65 @@ const getVideoById = asyncHandler(async (req, res, next) => {
         subscribers: {
           $size: "$subscribers",
         },
-        isLiked: {
-          $cond: {
-            if: {
-              $in: [req.user._id, "$likes.likedBy"],
-            },
-            then: true,
-            else: false,
-          },
-        },
-        isSubscribed: {
-          $cond: {
-            if: {
-              $in: [req.user._id, "$subscribers.subscriber"],
-            },
-            then: true,
-            else: false,
-          },
-        },
+        isLiked: req.user
+          ? {
+              $cond: {
+                if: {
+                  $in: [req.user._id, "$likes.likedBy"],
+                },
+                then: true,
+                else: false,
+              },
+            }
+          : false,
+        isSubscribed: req.user
+          ? {
+              $cond: {
+                if: {
+                  $in: [req.user._id, "$subscribers.subscriber"],
+                },
+                then: true,
+                else: false,
+              },
+            }
+          : false,
       },
     },
   ];
 
   video = await Video.aggregate(pipeline);
 
-  // check if the videoId already exists in the watchHistory of the user
-  const currentWatchHistory = req.user.watchHistory;
-  // console.log({ currentWatchHistory });
+  if (req.user) {
+    // check if the videoId already exists in the watchHistory of the user
+    const currentWatchHistory = req.user.watchHistory;
 
-  const index = currentWatchHistory?.findIndex(
-    (history) => history.toString() === videoId
-  );
-  if (index > -1) {
-    currentWatchHistory?.splice(index, 1);
-  }
-
-  currentWatchHistory?.unshift(videoId);
-
-  const updatedUser = await User.findByIdAndUpdate(
-    req.user._id,
-    {
-      $set: {
-        watchHistory: currentWatchHistory,
-      },
-    },
-    { new: true }
-  );
-
-  if (!updatedUser) {
-    return next(
-      new ApiError(
-        500,
-        "something went wrong while updating users watch history"
-      )
+    const index = currentWatchHistory?.findIndex(
+      (history) => history.toString() === videoId
     );
+    if (index > -1) {
+      currentWatchHistory?.splice(index, 1);
+    }
+
+    currentWatchHistory?.unshift(videoId);
+
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user._id,
+      {
+        $set: {
+          watchHistory: currentWatchHistory,
+        },
+      },
+      { new: true }
+    );
+
+    if (!updatedUser) {
+      return next(
+        new ApiError(
+          500,
+          "something went wrong while updating users watch history"
+        )
+      );
+    }
   }
 
   // console.log("watch history updated user: \n", updatedUser.watchHistory);
@@ -648,18 +653,20 @@ const searchVideosAndChannels = asyncHandler(async (req, res, next) => {
     {
       $addFields: {
         subscriberCount: { $size: "$subscriptions" }, // Count total subscribers
-        isSubscribedByCurrentUser: {
-          $in: [
-            req.user._id,
-            {
-              $map: {
-                input: "$subscriptions",
-                as: "sub",
-                in: "$$sub.subscriber",
-              },
-            },
-          ],
-        }, // Check if current user is subscribed
+        isSubscribedByCurrentUser: req.user
+          ? {
+              $in: [
+                req.user._id,
+                {
+                  $map: {
+                    input: "$subscriptions",
+                    as: "sub",
+                    in: "$$sub.subscriber",
+                  },
+                },
+              ],
+            }
+          : false, // Check if current user is subscribed
       },
     },
     {

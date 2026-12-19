@@ -1,4 +1,5 @@
-import { Loader2 } from "lucide-react";
+import { Loader2, PlaySquare } from "lucide-react";
+import AuthGateEmptyState from "@/components/AuthGateEmptyState";
 import PageHeader from "@/components/PageHeader";
 import Sidebar from "@/components/Sidebar";
 
@@ -22,14 +23,32 @@ import NoThumbnail from "@/assets/no_thumbnail.png";
 
 const ChannelContent = () => {
   const [activeTab, setActiveTab] = useState("Videos");
-  const { user } = useAppSelector((state) => state.auth);
+  const { user, isLoggedIn } = useAppSelector((state) => state.auth);
 
   const channelId = user?._id;
 
   const { data: videos, isLoading: isVideosLoading } =
-    useGetVideosDataByChannelQuery(channelId, { skip: !channelId });
+    useGetVideosDataByChannelQuery(channelId, {
+      skip: !isLoggedIn || !channelId,
+    });
 
   const noVideosFound = videos?.data?.length === 0;
+
+  if (!isLoggedIn) {
+    return (
+      <div className="flex flex-col max-h-screen">
+        <PageHeader />
+        <div className="grid grid-cols-[auto,1fr] flex-grow overflow-auto">
+          <Sidebar />
+          <AuthGateEmptyState
+            icon={<PlaySquare size={88} strokeWidth={1.25} />}
+            title="Manage your content"
+            description="Sign in to upload and manage your videos."
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col max-h-screen">

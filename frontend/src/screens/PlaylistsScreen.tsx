@@ -1,4 +1,5 @@
-import { EllipsisVertical, Loader2 } from "lucide-react";
+import { EllipsisVertical, ListVideo, Loader2 } from "lucide-react";
+import AuthGateEmptyState from "@/components/AuthGateEmptyState";
 import PageHeader from "@/components/PageHeader";
 import Sidebar from "@/components/Sidebar";
 import { formatTimeAgo } from "@/utils/formatTimeAgo";
@@ -24,13 +25,29 @@ interface IPlaylist {
 }
 
 const PlaylistsScreen = () => {
-  const { user } = useAppSelector((state) => state.auth);
+  const { user, isLoggedIn } = useAppSelector((state) => state.auth);
   const userId = user?._id;
 
   const { data: playlists, isLoading: isPlaylistsLoading } =
-    useGetUserPlaylistsQuery(userId);
+    useGetUserPlaylistsQuery(userId, { skip: !isLoggedIn || !userId });
 
   const noPlaylistsFound = !isPlaylistsLoading && playlists?.data?.length === 0;
+
+  if (!isLoggedIn) {
+    return (
+      <div className="flex flex-col h-screen">
+        <PageHeader />
+        <div className="grid grid-cols-[auto,1fr] flex-grow overflow-hidden">
+          <Sidebar />
+          <AuthGateEmptyState
+            icon={<ListVideo size={88} strokeWidth={1.25} />}
+            title="Enjoy your favorite videos"
+            description="Sign in to access videos that you've liked or saved."
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-screen">

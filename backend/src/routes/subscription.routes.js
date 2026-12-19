@@ -1,5 +1,8 @@
 import express from "express";
-import { verifyToken } from "../middlewares/auth.middleware.js";
+import {
+  optionalVerifyToken,
+  verifyToken,
+} from "../middlewares/auth.middleware.js";
 import {
   getUserSubscriptions,
   getChannelSubscribers,
@@ -9,17 +12,15 @@ import {
 
 const router = express.Router();
 
-router.use(verifyToken);
-
 router
   .route("/c/:channelId")
-  .post(toggleSubscription)
-  .get(getChannelSubscribers);
+  .post(verifyToken, toggleSubscription)
+  .get(optionalVerifyToken, getChannelSubscribers);
 
-router.route("/u/:subscriberId").get(getUserSubscriptions);
+router.route("/u/:subscriberId").get(verifyToken, getUserSubscriptions);
 
 router
   .route("/u/:subscriberId/latest")
-  .get(getLatestVideoFromSubscribedChannels);
+  .get(verifyToken, getLatestVideoFromSubscribedChannels);
 
 export default router;

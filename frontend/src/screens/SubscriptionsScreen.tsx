@@ -9,22 +9,28 @@ import VideoCardShimmer from "@/shimmers/VideoCardShimmer";
 
 import { useAppSelector } from "@/app/hooks";
 import { useGetLatestVideoFromSubscribedChannelsQuery } from "@/slices/subscriptionsApiSlice";
+import { Clapperboard } from "lucide-react";
+import AuthGateEmptyState from "@/components/AuthGateEmptyState";
 
 const SubscriptionsScreen = () => {
-  const { user } = useAppSelector((state) => state.auth);
+  const { user, isLoggedIn } = useAppSelector((state) => state.auth);
 
   const {
     data: latestVideos,
     isLoading,
     refetch: refetchLatestVideos,
-  } = useGetLatestVideoFromSubscribedChannelsQuery(user?._id);
+  } = useGetLatestVideoFromSubscribedChannelsQuery(user?._id, {
+    skip: !isLoggedIn || !user?._id,
+  });
 
   const videoData = latestVideos?.data || [];
   const noVideosFound = !isLoading && videoData.length === 0;
 
   useEffect(() => {
-    refetchLatestVideos();
-  }, []);
+    if (isLoggedIn && user?._id) {
+      refetchLatestVideos();
+    }
+  }, [isLoggedIn, user?._id]);
 
   const renderedVideos = useMemo(
     () =>
@@ -33,6 +39,22 @@ const SubscriptionsScreen = () => {
       }),
     [videoData]
   );
+
+  if (!isLoggedIn) {
+    return (
+      <section className="flex flex-col max-h-screen">
+        <PageHeader />
+        <div className="grid grid-cols-[auto,1fr] flex-grow overflow-auto">
+          <Sidebar />
+          <AuthGateEmptyState
+            icon={<Clapperboard size={88} strokeWidth={1.25} />}
+            title="Don't miss new videos"
+            description="Sign in to see updates from your favorite channels."
+          />
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="flex flex-col max-h-screen">
