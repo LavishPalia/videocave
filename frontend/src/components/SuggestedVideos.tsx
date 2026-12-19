@@ -29,8 +29,9 @@ const SuggestedVideos: React.FC<SuggestedVideosProps> = ({
   currentVideoId,
   setVideoId,
 }) => {
+  const normalizedCurrentVideoId = currentVideoId?.toLowerCase();
   const filteredVideos = videos?.data?.videos?.filter(
-    (item) => item._id !== currentVideoId
+    (item) => item._id.toLowerCase() !== normalizedCurrentVideoId
   );
 
   return (
