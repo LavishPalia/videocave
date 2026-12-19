@@ -1,3 +1,4 @@
+import { ReactNode } from "react";
 import { Control, Path, FieldValues } from "react-hook-form";
 import {
   FormControl,
@@ -12,15 +13,17 @@ interface LoginInputProps<T extends FieldValues> {
   placeholder?: string;
   name: Path<T>;
   label: string;
+  labelAction?: ReactNode;
   control: Control<T>;
   type: string;
-  trailingIcon?: React.ReactNode;
+  trailingIcon?: ReactNode;
 }
 
 const LoginInput = <T extends FieldValues>({
   placeholder,
   name,
   label,
+  labelAction,
   control,
   type,
   trailingIcon,
@@ -30,33 +33,39 @@ const LoginInput = <T extends FieldValues>({
       control={control}
       name={name}
       render={({ field: { value, onChange, ...fieldProps } }) => (
-        <FormItem>
-          <FormLabel className="text-base">{label}</FormLabel>
+        <FormItem className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <FormLabel className="text-sm font-medium text-foreground">
+              {label}
+            </FormLabel>
+            {labelAction}
+          </div>
           <FormControl>
             <div className="relative flex items-center">
               <Input
                 placeholder={placeholder}
                 {...fieldProps}
+                value={type === "file" ? undefined : (value ?? "")}
                 type={type}
-                className="px-4 py-2 text-white placeholder-gray-500 border-0 border-gray-300 rounded-md focus:outline-none outline-0"
+                className={`h-11 px-3.5 text-sm rounded-lg bg-background text-foreground border border-input placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/30 focus-visible:border-sky-500 transition-colors ${
+                  trailingIcon ? "pr-11" : ""
+                }`}
                 onChange={
                   type === "file"
                     ? (event) =>
                         onChange(event.target.files && event.target.files[0])
-                    : (event) => {
-                        onChange(event.target.value);
-                      }
+                    : (event) => onChange(event.target.value)
                 }
               />
 
               {trailingIcon && (
-                <div className="absolute inset-y-0 flex items-center cursor-pointer right-3">
+                <div className="absolute inset-y-0 flex items-center right-2">
                   {trailingIcon}
                 </div>
               )}
             </div>
           </FormControl>
-          <FormMessage className="my-1 text-red-600" />
+          <FormMessage className="text-xs text-destructive" />
         </FormItem>
       )}
     />

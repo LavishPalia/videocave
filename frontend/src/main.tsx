@@ -9,6 +9,7 @@ import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { PersistGate } from "redux-persist/integration/react";
 import LoginForm from "./components/LoginForm";
 import RegisterForm from "./components/RegisterForm";
+import AuthLayout from "./components/AuthLayout";
 import PrivateRoutes from "./components/PrivateRoutes";
 import HomeScreen from "./screens/HomeScreen";
 import VideoPlayerScreen from "./screens/VideoPlayerScreen";
@@ -27,12 +28,17 @@ import SearchScreen from "./screens/SearchScreen.tsx";
 
 const router = createBrowserRouter([
   {
-    path: "/register",
-    element: <RegisterForm />,
-  },
-  {
-    path: "/login",
-    element: <LoginForm />,
+    element: <AuthLayout />,
+    children: [
+      {
+        path: "/register",
+        element: <RegisterForm />,
+      },
+      {
+        path: "/login",
+        element: <LoginForm />,
+      },
+    ],
   },
   {
     path: "/forgot-password",
