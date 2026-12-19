@@ -1,4 +1,5 @@
 import { Keyboard, LogOut, Settings, User } from "lucide-react";
+import { Link } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -66,10 +67,12 @@ export function UserDropdownMenu({
         <DropdownMenuSeparator />
 
         <DropdownMenuGroup>
-          <DropdownMenuItem>
-            <Settings className="w-4 h-4 mr-2" />
-            <span>Settings</span>
-            <DropdownMenuShortcut>⌘S</DropdownMenuShortcut>
+          <DropdownMenuItem asChild className="cursor-pointer">
+            <Link to="/settings" className="flex items-center w-full">
+              <Settings className="w-4 h-4 mr-2" />
+              <span>Settings</span>
+              <DropdownMenuShortcut>⌘S</DropdownMenuShortcut>
+            </Link>
           </DropdownMenuItem>
           <DropdownMenuItem>
             <Keyboard className="w-4 h-4 mr-2" />
