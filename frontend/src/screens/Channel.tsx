@@ -37,11 +37,15 @@ const Channel = () => {
 
   // Added conditional check for channelId
   const channelId = channel?.data?._id;
-  const { data: videos, isLoading: isVideosLoading } =
-    useGetPublishedVideosByChannelQuery(
-      { userId: channelId, sortBy },
-      { skip: !channelId }
-    );
+  const {
+    data: videos,
+    isLoading: isVideosLoading,
+    isFetching: isVideosFetching,
+    isError: isVideosError,
+  } = useGetPublishedVideosByChannelQuery(
+    { userId: channelId, sortBy },
+    { skip: !channelId }
+  );
 
   const [toggleSubscription, { isLoading: isTogglingSubscription }] =
     useToggleSubscriptionMutation();
@@ -152,8 +156,8 @@ const Channel = () => {
                   className={`dark:hover:bg-transparent tracking-wider p-0 relative
                   ${
                     activeTab === "Videos"
-                      ? "text-gray-100 font-bold"
-                      : "text-gray-400"
+                      ? "text-foreground font-bold"
+                      : "text-muted-foreground"
                   }
                 `}
                   onClick={() => setActiveTab("Videos")}
@@ -162,7 +166,7 @@ const Channel = () => {
                   {/* Underline */}
                   {activeTab === "Videos" && (
                     <span
-                      className="absolute -bottom-2 left-0 bg-gray-100 h-0.5 w-full transition-transform"
+                      className="absolute -bottom-2 left-0 bg-foreground h-0.5 w-full transition-transform"
                       style={{ transform: "translateX(0%)" }}
                     />
                   )}
@@ -172,8 +176,8 @@ const Channel = () => {
                   className={`dark:hover:bg-transparent tracking-wider p-0 relative
                   ${
                     activeTab === "Playlists"
-                      ? "text-gray-100 font-bold"
-                      : "text-gray-400"
+                      ? "text-foreground font-bold"
+                      : "text-muted-foreground"
                   }
                 `}
                   onClick={() => setActiveTab("Playlists")}
@@ -182,7 +186,7 @@ const Channel = () => {
                   {/* Underline */}
                   {activeTab === "Playlists" && (
                     <span
-                      className="absolute -bottom-2 left-0 bg-gray-100 h-0.5 w-full transition-transform"
+                      className="absolute -bottom-2 left-0 bg-foreground h-0.5 w-full transition-transform"
                       style={{ transform: "translateX(0%)" }}
                     />
                   )}
@@ -192,8 +196,8 @@ const Channel = () => {
                   className={`dark:hover:bg-transparent tracking-wider p-0 relative
                   ${
                     activeTab === "Community"
-                      ? "text-gray-100 font-bold"
-                      : "text-gray-400"
+                      ? "text-foreground font-bold"
+                      : "text-muted-foreground"
                   }
                 `}
                   onClick={() => setActiveTab("Community")}
@@ -202,7 +206,7 @@ const Channel = () => {
                   {/* Underline */}
                   {activeTab === "Community" && (
                     <span
-                      className="absolute -bottom-2 left-0 bg-gray-100 h-0.5 w-full transition-transform"
+                      className="absolute -bottom-2 left-0 bg-foreground h-0.5 w-full transition-transform"
                       style={{ transform: "translateX(0%)" }}
                     />
                   )}
@@ -212,91 +216,122 @@ const Channel = () => {
               <hr className="mt-2" />
 
               {activeTab === "Videos" && (
-                <div className="flex gap-4 mt-2">
-                  <Button
-                    variant="ghost"
-                    className={`hover:bg-gray-400 hover:text-black ${
-                      sortBy === "latest"
-                        ? "bg-gray-200 text-black font-bold"
-                        : undefined
-                    }`}
-                    onClick={() => handleSortChange("latest")}
-                  >
-                    Latest
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    className={`hover:bg-gray-400 hover:text-black ${
-                      sortBy === "popular"
-                        ? "bg-gray-200 font-bold  text-black"
-                        : undefined
-                    }`}
-                    onClick={() => handleSortChange("popular")}
-                  >
-                    Popular
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    className={`hover:bg-gray-400 hover:text-black ${
-                      sortBy === "oldest"
-                        ? "bg-gray-200 text-black font-bold"
-                        : undefined
-                    }`}
-                    onClick={() => handleSortChange("oldest")}
-                  >
-                    Oldest
-                  </Button>
+                <>
+                  <div className="flex gap-4 mt-2">
+                    <Button
+                      variant="ghost"
+                      className={`hover:bg-gray-400 hover:text-black ${
+                        sortBy === "latest"
+                          ? "bg-gray-200 text-black font-bold"
+                          : undefined
+                      }`}
+                      onClick={() => handleSortChange("latest")}
+                    >
+                      Latest
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      className={`hover:bg-gray-400 hover:text-black ${
+                        sortBy === "popular"
+                          ? "bg-gray-200 font-bold  text-black"
+                          : undefined
+                      }`}
+                      onClick={() => handleSortChange("popular")}
+                    >
+                      Popular
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      className={`hover:bg-gray-400 hover:text-black ${
+                        sortBy === "oldest"
+                          ? "bg-gray-200 text-black font-bold"
+                          : undefined
+                      }`}
+                      onClick={() => handleSortChange("oldest")}
+                    >
+                      Oldest
+                    </Button>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 mt-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    {(isVideosLoading || isVideosFetching) && (
+                      <div className="flex items-center justify-center py-16 col-span-full">
+                        <Loader2 size={28} className="animate-spin" />
+                        &nbsp;<p className="text-lg">Loading videos...</p>
+                      </div>
+                    )}
+                    {!isVideosLoading &&
+                      !isVideosFetching &&
+                      isVideosError && (
+                        <div className="py-16 text-center text-red-500 col-span-full">
+                          Failed to load videos. Please try again.
+                        </div>
+                      )}
+                    {!isVideosLoading &&
+                      !isVideosFetching &&
+                      !isVideosError &&
+                      videos?.data?.length === 0 && (
+                        <div className="py-16 text-center text-muted-foreground col-span-full">
+                          No published videos yet.
+                        </div>
+                      )}
+                    {!isVideosLoading &&
+                      !isVideosFetching &&
+                      videos?.data?.map(
+                        (video: {
+                          thumbnail: string;
+                          title: string;
+                          duration: number;
+                          _id: string;
+                          views: number | bigint;
+                          createdAt: Date;
+                        }) => (
+                          <div className="w-full mb-2" key={video._id}>
+                            <div className="relative aspect-video">
+                              <a href={`/watch?v=${video._id}`}>
+                                <img
+                                  src={video.thumbnail}
+                                  alt={video.title}
+                                  className="object-cover object-center w-full h-full rounded-lg"
+                                  loading="lazy"
+                                />
+                              </a>
+
+                              <div className="absolute bottom-1 right-1 bg-secondary-marginal-dark text-white text-sm px-1 py-0.5 rounded">
+                                {formatDuration(video.duration)}
+                              </div>
+                            </div>
+
+                            <div className="mt-2">
+                              <a
+                                href={`/watch?v=${video._id}`}
+                                className="text-sm font-bold line-clamp-2 md:text-base"
+                              >
+                                {video.title}
+                              </a>
+                              <div className="mt-1 text-xs md:text-sm text-secondary-marginal-text">
+                                {VIEW_FORMATTER.format(video.views)} Views •{" "}
+                                {formatTimeAgo(new Date(video.createdAt))}
+                              </div>
+                            </div>
+                          </div>
+                        )
+                      )}
+                  </div>
+                </>
+              )}
+
+              {activeTab === "Playlists" && (
+                <div className="py-16 text-center text-muted-foreground">
+                  No playlists to display yet.
                 </div>
               )}
 
-              <div className="grid grid-cols-1 gap-4 mt-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {isVideosLoading && (
-                  <div className="flex items-center justify-center min-h-screen">
-                    <Loader2 size={40} className="animate-spin" />
-                    &nbsp;<p className="text-3xl">Loading videos...</p>
-                  </div>
-                )}
-                {videos?.data?.map(
-                  (video: {
-                    thumbnail: string;
-                    title: string;
-                    duration: number;
-                    _id: string;
-                    views: number | bigint;
-                    createdAt: Date;
-                  }) => (
-                    <div className="w-full mb-2" key={video._id}>
-                      <div className="relative aspect-video">
-                        <a href={`/watch?v=${video._id}`}>
-                          <img
-                            src={video.thumbnail}
-                            alt={video.title}
-                            className="object-cover object-center w-full h-full rounded-lg"
-                            loading="lazy"
-                          />
-                        </a>
-
-                        <div className="absolute bottom-1 right-1 bg-secondary-marginal-dark text-white text-sm px-1 py-0.5 rounded">
-                          {formatDuration(video.duration)}
-                        </div>
-                      </div>
-
-                      <div className="mt-2">
-                        <a
-                          href={`/watch?v=${video._id}`}
-                          className="text-sm font-bold line-clamp-2 md:text-base"
-                        >
-                          {video.title}
-                        </a>
-                        <div className="mt-1 text-xs md:text-sm text-secondary-marginal-text">
-                          {VIEW_FORMATTER.format(video.views)} Views •{" "}
-                          {formatTimeAgo(new Date(video.createdAt))}
-                        </div>
-                      </div>
-                    </div>
-                  )
-                )}
-              </div>
+              {activeTab === "Community" && (
+                <div className="py-16 text-center text-muted-foreground">
+                  No community posts yet.
+                </div>
+              )}
             </div>
           )}
         </div>

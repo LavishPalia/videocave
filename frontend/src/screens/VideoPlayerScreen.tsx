@@ -298,7 +298,11 @@ const VideoPlayerScreen = () => {
                     queryParams={{ index: Number(queryParams.index) }}
                   />
                 )}
-                <SuggestedVideos videos={videos} setVideoId={setVideoId} />
+                <SuggestedVideos
+            videos={videos}
+            currentVideoId={videoId}
+            setVideoId={setVideoId}
+          />
               </div>
             </div>
           </div>
@@ -311,7 +315,11 @@ const VideoPlayerScreen = () => {
               queryParams={{ index: Number(queryParams.index) }}
             />
           )}
-          <SuggestedVideos videos={videos} setVideoId={setVideoId} />
+          <SuggestedVideos
+            videos={videos}
+            currentVideoId={videoId}
+            setVideoId={setVideoId}
+          />
         </div>
       </div>
     </div>

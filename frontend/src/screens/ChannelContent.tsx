@@ -12,6 +12,7 @@ import { RiDraftLine } from "react-icons/ri";
 import { BiTask } from "react-icons/bi";
 import { VideoUploadModel } from "@/components/VideoUploadModal";
 import StepwiseUpload from "@/components/upload/StepwiseUpload";
+import NoThumbnail from "@/assets/no_thumbnail.png";
 // import { toast } from "react-toastify";
 
 /**
@@ -119,12 +120,12 @@ const ChannelContent = () => {
                 </div>
               )}
 
-              <div className="grid grid-cols-8 gap-4 py-2 text-sm font-semibold text-center text-gray-300 border-b border-gray-6800/50">
+              <div className="grid grid-cols-8 gap-4 py-2 text-sm font-semibold text-center border-b text-muted-foreground border-border">
                 <span className="col-span-3 text-left">Video</span>
                 <span>Visibility</span>
                 <span>Date</span>
                 <span>Views</span>
-                <span>comments</span>
+                <span>Comments</span>
                 <span>Likes</span>
               </div>
 
@@ -155,7 +156,7 @@ const ChannelContent = () => {
                   createdAt: Date;
                 }) => (
                   <div
-                    className="grid items-center grid-cols-8 gap-4 py-2 text-sm text-gray-200"
+                    className="grid items-center grid-cols-8 gap-4 py-2 text-sm"
                     key={video._id}
                   >
                     {/* Video */}
@@ -165,7 +166,11 @@ const ChannelContent = () => {
                         className="flex-shrink-0"
                       >
                         <img
-                          src={video.thumbnail}
+                          src={video.thumbnail || NoThumbnail}
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = NoThumbnail;
+                          }}
                           alt={video.title}
                           className="object-cover object-center rounded-lg w-28 aspect-video"
                           loading="lazy"

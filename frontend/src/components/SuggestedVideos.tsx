@@ -20,16 +20,23 @@ interface SuggestedVideosProps {
       videos?: Video[];
     };
   };
+  currentVideoId?: string;
   setVideoId: (id: string) => void;
 }
 
 const SuggestedVideos: React.FC<SuggestedVideosProps> = ({
   videos,
+  currentVideoId,
   setVideoId,
 }) => {
+  const normalizedCurrentVideoId = currentVideoId?.toLowerCase();
+  const filteredVideos = videos?.data?.videos?.filter(
+    (item) => item._id.toLowerCase() !== normalizedCurrentVideoId
+  );
+
   return (
     <div className="relative flex flex-col gap-2 p-4 sm:p-6 md:p-8 lg:pb-4 lg:pt-0 lg:px-4">
-      {videos?.data?.videos?.map((item) => (
+      {filteredVideos?.map((item) => (
         <div
           className="relative flex flex-col gap-2 sm:flex-row sm:gap-4"
           key={item._id}
