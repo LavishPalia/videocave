@@ -4,6 +4,7 @@ import { GoUnmute } from "react-icons/go";
 import { BiVolumeMute } from "react-icons/bi";
 import { useEffect, useRef, useState } from "react";
 import VideoOptionsMenu from "./dropdowns/VideoOptionsMenu";
+import { pluralize } from "@/utils/pluralize";
 
 export type VideoGridItemProps = {
   _id: string;
@@ -140,7 +141,7 @@ const VideoGridItems = ({
             {owner.fullName}
           </a>
           <div className="text-sm text-secondary-marginal-text">
-            {VIEW_FORMATTER.format(views)} Views •{" "}
+            {VIEW_FORMATTER.format(views)} {pluralize(views, "View")} •{" "}
             {formatTimeAgo(new Date(createdAt))}
           </div>
         </div>

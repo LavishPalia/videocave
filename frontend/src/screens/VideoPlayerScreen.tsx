@@ -30,6 +30,7 @@ import { useGetCurrentUserQuery } from "@/slices/usersApiSlice";
 import { saveUserSubscriptions } from "@/slices/subscriptionsSlice";
 import { useAppDispatch, useAppSelector } from "@/app/hooks";
 import SignInPopover from "@/components/SignInPopover";
+import { pluralize } from "@/utils/pluralize";
 
 const VideoPlayerScreen = () => {
   const [videoId, setVideoId] = useState("");
@@ -188,7 +189,7 @@ const VideoPlayerScreen = () => {
   return (
     <div className="flex flex-col max-h-screen">
       <PageHeader />
-      <div className="grid grid-cols-[auto,1fr] xl:grid-cols-[auto,2fr,1fr] gap-4 h-[calc(100vh-64px)]">
+      <div className="grid grid-cols-1 sm:grid-cols-[auto,1fr] xl:grid-cols-[auto,2fr,1fr] gap-4 h-[calc(100vh-64px)]">
         <Sidebar />
         {(!video || !video.data) && !(isVideoLoading || isFetchingVideo) ? (
           <div className="flex flex-col items-center justify-center h-full">
@@ -357,7 +358,7 @@ const VideoPlayerScreen = () => {
                 {/* Clean YouTube-style Description Card */}
                 <div className="p-3.5 my-4 text-sm transition-colors rounded-xl bg-muted/70 dark:bg-zinc-900/85 hover:bg-muted dark:hover:bg-zinc-800/80">
                   <p className="font-semibold text-foreground">
-                    {VIEW_FORMATTER.format(video?.data?.views)} views •{" "}
+                    {VIEW_FORMATTER.format(video?.data?.views)} {pluralize(video?.data?.views, "view")} •{" "}
                     {formatTimeAgo(new Date(video?.data?.createdAt))}
                   </p>
                   <p

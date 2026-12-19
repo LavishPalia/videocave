@@ -6,6 +6,9 @@ const initialState = {
   accessToken: JSON.parse(localStorage.getItem("at")!) || null,
   refreshToken: JSON.parse(localStorage.getItem("rt")!) || null,
   logoutMessage: null,
+  // Bumped on every logout, so work started before a logout (e.g. an
+  // in-flight token refresh) can tell the session it belonged to has ended.
+  sessionVersion: 0,
 };
 
 const authSlice = createSlice({
@@ -25,6 +28,7 @@ const authSlice = createSlice({
     },
 
     logoutUser: (state, action) => {
+      state.sessionVersion += 1;
       state.isLoggedIn = false;
       state.user = null;
       state.accessToken = null;

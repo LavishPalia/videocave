@@ -23,14 +23,23 @@ let isRefreshing = false;
 const baseQueryWithReauth: BaseQueryFn<
   string | FetchArgs,
   unknown,
-  FetchBaseQueryError
+  FetchBaseQueryError,
+  { skipReauth?: boolean }
 > = async (args, api, extraOptions) => {
+  // Requests like logout must reach the server as-is: no proactive refresh
+  // (a failed refresh would redirect before the request is sent) and no
+  // redirect on 401 (the caller handles the error).
+  if (extraOptions?.skipReauth) {
+    return baseQuery(args, api, {});
+  }
+
   const state = api.getState() as RootState;
   const accessToken = state.auth.accessToken!;
   const refreshToken = state.auth.refreshToken!;
 
   if (accessToken && checkIfTokenNeedsRefresh(accessToken) && !isRefreshing) {
     isRefreshing = true;
+    const sessionVersion = state.auth.sessionVersion;
 
     console.info("Token nearing expiry, refreshing...");
 
@@ -48,7 +57,12 @@ const baseQueryWithReauth: BaseQueryFn<
       console.info("Token refreshed successfully");
 
       const responseData = refreshResult.data as { data?: any };
-      api.dispatch(setUserCredentials(responseData?.data));
+      // Don't revive a session that was logged out while this refresh was
+      // in flight. (A counter, not isLoggedIn: a new login also sets that.)
+      const current = api.getState() as RootState;
+      if (current.auth.sessionVersion === sessionVersion) {
+        api.dispatch(setUserCredentials(responseData?.data));
+      }
     } else {
       console.error("Token refresh failed");
       api.dispatch(logoutUser("Session expired, please login again")); // Log the user out
@@ -129,6 +143,7 @@ const dynamicBaseQuery: BaseQueryFn<
     headers?: Record<string, string>;
     useProgress?: boolean;
     onProgress?: (progress: number) => void;
+    skipReauth?: boolean;
   },
   unknown,
   FetchBaseQueryError
@@ -140,6 +155,7 @@ const dynamicBaseQuery: BaseQueryFn<
     headers = {},
     useProgress,
     onProgress,
+    skipReauth,
   } = args;
 
   if (useProgress) {
@@ -150,7 +166,10 @@ const dynamicBaseQuery: BaseQueryFn<
     );
   }
 
-  return baseQueryWithReauth({ url, method, body, headers }, api, extraOptions);
+  return baseQueryWithReauth({ url, method, body, headers }, api, {
+    ...(extraOptions as object),
+    skipReauth,
+  });
 };
 
 export const apiSlice = createApi({

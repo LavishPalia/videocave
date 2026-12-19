@@ -37,6 +37,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { pluralize } from "@/utils/pluralize";
 
 interface VideoComment {
   _id: string;
@@ -223,7 +224,7 @@ const CommentsSection = ({ videoId }: { videoId: string }) => {
               @{comment?.userDetails[0]?.userName}
             </p>
             <p className="text-xs text-muted-foreground">
-              {formatTimeAgo(new Date(comment?.updatedAt))}
+              {formatTimeAgo(new Date(comment?.createdAt ?? comment?.updatedAt))}
               {wasEdited ? " (edited)" : ""}
             </p>
 
@@ -409,7 +410,8 @@ const CommentsSection = ({ videoId }: { videoId: string }) => {
   return (
     <div className="pt-4">
       <p className="text-xl font-semibold">
-        {comments?.data?.totaldocs ?? comments?.data?.count ?? 0} Comments
+        {comments?.data?.totaldocs ?? comments?.data?.count ?? 0}{" "}
+        {pluralize(comments?.data?.totaldocs ?? comments?.data?.count ?? 0, "Comment")}
       </p>
       <div className="flex gap-4 pt-6">
         {isLoggedIn && loggedInUser?.data?.avatar ? (

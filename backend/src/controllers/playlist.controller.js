@@ -10,6 +10,13 @@ export const authorizedOwner = (userId, req) => {
   return userId.toString() === req.user._id.toString();
 };
 
+// Playlists may contain videos that were later unpublished. Only show those
+// drafts to the video's own owner.
+const visibleVideosMatch = (req) =>
+  req.user
+    ? { $or: [{ isPublished: true }, { owner: req.user._id }] }
+    : { isPublished: true };
+
 const createPlaylist = asyncHandler(async (req, res, next) => {
   const { name, description, isPublic = true } = req.body;
 
@@ -73,6 +80,7 @@ const getUserPlaylists = asyncHandler(async (req, res, next) => {
         localField: "videos",
         foreignField: "_id",
         as: "videoDetails",
+        pipeline: [{ $match: visibleVideosMatch(req) }],
       },
     },
     {
@@ -195,6 +203,7 @@ const getPlaylistById = asyncHandler(async (req, res, next) => {
         localField: "videos", // Match field in the playlist
         foreignField: "_id", // Match field in the videos collection
         as: "videoDetails", // Store video details here
+        pipeline: [{ $match: visibleVideosMatch(req) }],
       },
     },
     {
@@ -220,6 +229,7 @@ const getPlaylistById = asyncHandler(async (req, res, next) => {
         localField: "videoDetails.owner", // Match owner field in videoDetails
         foreignField: "_id", // Match user collection
         as: "ownerDetails",
+        pipeline: [{ $project: { userName: 1, fullName: 1, avatar: 1 } }],
       },
     },
     {

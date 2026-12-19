@@ -129,7 +129,9 @@ router
   .route("/check-email-verification-status")
   .get(verifyToken, checkEmailVerificationStatus);
 
-router.route("/logout").post(verifyToken, logoutUser);
+// optionalVerifyToken: logout must still work after the access token expires;
+// the controller then falls back to the refresh token.
+router.route("/logout").post(optionalVerifyToken, logoutUser);
 router.route("/refresh-token").post(refreshAccessToken);
 
 router.route("/forgot-password").post(forgotPassword);

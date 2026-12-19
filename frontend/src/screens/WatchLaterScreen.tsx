@@ -11,6 +11,7 @@ import {
   useToggleWatchLaterMutation,
 } from "@/slices/usersApiSlice";
 import { useAppSelector } from "@/app/hooks";
+import { pluralize } from "@/utils/pluralize";
 
 interface WatchLaterVideo {
   _id: string;
@@ -53,7 +54,7 @@ const WatchLaterScreen = () => {
   return (
     <div className="flex flex-col max-h-screen">
       <PageHeader />
-      <div className="grid grid-cols-[auto,1fr] flex-grow overflow-auto">
+      <div className="grid grid-cols-1 sm:grid-cols-[auto,1fr] flex-grow overflow-auto">
         <Sidebar />
         <main className="px-4 py-6 overflow-x-hidden md:px-8">
           <div className="max-w-5xl mx-auto">
@@ -146,7 +147,7 @@ const WatchLaterScreen = () => {
                           <span>•</span>
                         </>
                       )}
-                      <span>{VIEW_FORMATTER.format(video.views)} views</span>
+                      <span>{VIEW_FORMATTER.format(video.views)} {pluralize(video.views, "view")}</span>
                       <span>•</span>
                       <span>{formatTimeAgo(new Date(video.createdAt))}</span>
                     </div>

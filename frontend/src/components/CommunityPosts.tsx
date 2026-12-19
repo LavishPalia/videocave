@@ -46,6 +46,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { pluralize } from "@/utils/pluralize";
 
 interface PollOption {
   _id: string;
@@ -83,6 +84,7 @@ interface CommunityPost {
   isLiked: boolean;
   createdAt: string;
   updatedAt: string;
+  editedAt?: string | null;
 }
 
 interface CommunityPostsProps {
@@ -492,10 +494,8 @@ const CommunityPosts = ({ channelId, isOwner }: CommunityPostsProps) => {
             post.pollOptions.length > 0;
           const totalVotes = post.totalVotes || 0;
           const showResults = !!post.hasVoted || isOwner;
-          const wasEdited =
-            new Date(post.updatedAt).getTime() -
-              new Date(post.createdAt).getTime() >
-            1000;
+          // Use the explicit editedAt flag: updatedAt also changes on poll votes.
+          const wasEdited = Boolean(post.editedAt);
 
           return (
             <article
@@ -704,7 +704,7 @@ const CommunityPosts = ({ channelId, isOwner }: CommunityPostsProps) => {
                           {post.videoDetails.title}
                         </p>
                         <p className="mt-1 text-xs text-muted-foreground">
-                          {VIEW_FORMATTER.format(post.videoDetails.views)} views
+                          {VIEW_FORMATTER.format(post.videoDetails.views)} {pluralize(post.videoDetails.views, "view")}
                           •{" "}
                           {formatTimeAgo(new Date(post.videoDetails.createdAt))}
                         </p>

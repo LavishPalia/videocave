@@ -283,7 +283,11 @@ const updateTweet = asyncHandler(async (req, res, next) => {
     );
   }
 
-  tweet.content = content.trim();
+  const newContent = content.trim();
+  if (newContent !== tweet.content) {
+    tweet.content = newContent;
+    tweet.editedAt = new Date();
+  }
   await tweet.save();
 
   res

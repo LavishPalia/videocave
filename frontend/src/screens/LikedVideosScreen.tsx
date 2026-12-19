@@ -11,6 +11,7 @@ import { useGetCurrentUserQuery } from "@/slices/usersApiSlice";
 import { formatDuration } from "@/utils/formatDuration";
 import { EllipsisVertical, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { pluralize } from "@/utils/pluralize";
 
 interface ILikedVideo {
   _id: string;
@@ -68,7 +69,7 @@ const LikedVideosScreen = () => {
   return (
     <section className="flex flex-col max-h-screen">
       <PageHeader />
-      <div className="grid grid-cols-[auto,1fr] flex-grow overflow-auto">
+      <div className="grid grid-cols-1 sm:grid-cols-[auto,1fr] flex-grow overflow-auto">
         <Sidebar />
         <div className="px-4 pb-4 overflow-x-hidden md:px-8">
           {likedVideosLoading ? (
@@ -107,7 +108,8 @@ const LikedVideosScreen = () => {
                     {loggedInUser?.data?.fullName || "User"}
                   </p>
                   <p className="text-lg lg:text-[16px]">
-                    {likedVideos?.data?.length} Videos
+                    {likedVideos?.data?.length ?? 0}{" "}
+                    {pluralize(likedVideos?.data?.length ?? 0, "Video")}
                   </p>
                 </div>
               </section>
@@ -157,7 +159,7 @@ const LikedVideosScreen = () => {
                       >
                         <p className="font-medium">{video.owner.fullName}</p> •
                         <div className="text-secondary-marginal-text">
-                          {VIEW_FORMATTER.format(video.views)} Views
+                          {VIEW_FORMATTER.format(video.views)} {pluralize(video.views, "View")}
                         </div>
                       </a>
                     </div>

@@ -42,7 +42,7 @@ const History = () => {
     return (
       <div className="flex flex-col max-h-screen">
         <PageHeader />
-        <div className="grid grid-cols-[auto,1fr] flex-grow overflow-auto">
+        <div className="grid grid-cols-1 sm:grid-cols-[auto,1fr] flex-grow overflow-auto">
           <Sidebar />
           <AuthGateEmptyState
             icon={<HistoryIcon size={88} strokeWidth={1.25} />}

@@ -21,6 +21,7 @@ import { toast } from "react-toastify";
 import { FaCircleCheck } from "react-icons/fa6";
 import Channel_Cover from "../assets/channel_cover.png";
 import { saveUserSubscriptions } from "@/slices/subscriptionsSlice";
+import { pluralize } from "@/utils/pluralize";
 
 const Channel = () => {
   const [activeTab, setActiveTab] = useState("Videos");
@@ -95,7 +96,7 @@ const Channel = () => {
   return (
     <div className="flex flex-col max-h-screen">
       <PageHeader />
-      <div className="grid grid-cols-[auto,1fr] flex-grow overflow-auto">
+      <div className="grid grid-cols-1 sm:grid-cols-[auto,1fr] flex-grow overflow-auto">
         <Sidebar />
         <div className="px-4 pb-4 overflow-x-hidden md:px-8">
           {(isChannelLoading || !channel) && (
@@ -131,10 +132,10 @@ const Channel = () => {
                     <h2>@{channel.data.userName}</h2>
                     <span className="hidden sm:inline">•</span>
 
-                    <p>{subscribersCount} Subscribers</p>
+                    <p>{subscribersCount} {pluralize(subscribersCount, "Subscriber")}</p>
                     <span className="hidden sm:inline">•</span>
 
-                    <p>{videos?.data?.length || 0} Videos</p>
+                    <p>{videos?.data?.length || 0} {pluralize(videos?.data?.length || 0, "Video")}</p>
                   </div>
                   {loggedInUser?.data?._id === channel?.data?._id && (
                     <p>email : {channel.data.email}</p>
@@ -328,7 +329,7 @@ const Channel = () => {
                                 {video.title}
                               </a>
                               <div className="mt-1 text-xs md:text-sm text-secondary-marginal-text">
-                                {VIEW_FORMATTER.format(video.views)} Views •{" "}
+                                {VIEW_FORMATTER.format(video.views)} {pluralize(video.views, "View")} •{" "}
                                 {formatTimeAgo(new Date(video.createdAt))}
                               </div>
                             </div>

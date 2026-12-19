@@ -3,6 +3,7 @@ import { formatTimeAgo } from "@/utils/formatTimeAgo";
 import { VIEW_FORMATTER } from "@/components/VideoGridItems";
 import { FaCircleCheck } from "react-icons/fa6";
 import VideoOptionsMenu from "./dropdowns/VideoOptionsMenu";
+import { pluralize } from "@/utils/pluralize";
 
 interface Video {
   _id: string;
@@ -71,7 +72,7 @@ const SuggestedVideos: React.FC<SuggestedVideosProps> = ({
               <FaCircleCheck size={12} className="hidden sm:inline" />
             </a>
             <div className="mt-1 text-xs sm:text-sm text-secondary-marginal-text sm:mt-0">
-              {VIEW_FORMATTER.format(item.views)} Views •{" "}
+              {VIEW_FORMATTER.format(item.views)} {pluralize(item.views, "View")} •{" "}
               {formatTimeAgo(new Date(item.createdAt))}
             </div>
           </div>

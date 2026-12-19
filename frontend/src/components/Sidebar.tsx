@@ -60,7 +60,9 @@ const Sidebar = () => {
   return (
     <>
       <aside
-        className={`sticky top-0 flex flex-col w-[84px] shrink-0 pb-4 ml-1 overflow-y-auto overflow-x-hidden ${
+        // Hidden on phones (the hamburger drawer covers navigation there) so
+        // the icon rail doesn't take a quarter of the screen width.
+        className={`sticky top-0 hidden sm:flex flex-col w-[84px] shrink-0 pb-4 ml-1 overflow-y-auto overflow-x-hidden ${
           isLargeOpen ? "lg:hidden" : "lg:flex"
         } scrollbar-hidden`}
       >

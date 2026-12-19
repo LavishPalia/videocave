@@ -28,7 +28,15 @@ const HomeScreen = () => {
 
   useEffect(() => {
     if (data?.data?.videos) {
-      setVideos((prevVideos) => [...prevVideos, ...data.data.videos]);
+      // Merge by id: the same page can be delivered again (e.g. a refetch after
+      // logout resets the API cache), which must not duplicate cards.
+      setVideos((prevVideos) => {
+        const incoming: VideoGridItemProps[] = data.data.videos;
+        const incomingById = new Map(incoming.map((v) => [v._id, v]));
+        const updated = prevVideos.map((v) => incomingById.get(v._id) ?? v);
+        const existingIds = new Set(prevVideos.map((v) => v._id));
+        return [...updated, ...incoming.filter((v) => !existingIds.has(v._id))];
+      });
       setHasMore(page < data.data.totalPages);
     } else if (data?.data?.totalPages === 0) {
       setHasMore(false); // No more data available
@@ -49,6 +57,15 @@ const HomeScreen = () => {
       setPage((prevPage) => prevPage + 1);
     }
   }, [isFetching, hasMore]);
+
+  // Scroll events alone can stall pagination: a page that adds no new cards
+  // (all duplicates after newer uploads shift the offsets) or a first page
+  // too short to scroll leaves the user at the bottom with nothing to
+  // trigger the next request. Re-check after each page is merged.
+  useEffect(() => {
+    handleScroll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [videos]);
 
   useEffect(() => {
     const container = contentRef.current;
@@ -71,7 +88,7 @@ const HomeScreen = () => {
   return (
     <section className="flex flex-col max-h-screen">
       <PageHeader />
-      <div className="grid grid-cols-[auto,1fr] flex-grow overflow-auto">
+      <div className="grid grid-cols-1 sm:grid-cols-[auto,1fr] flex-grow overflow-auto">
         <Sidebar />
         <div ref={contentRef} className="px-4 pb-4 overflow-x-hidden md:px-8">
           {noVideosFound ? (

@@ -1,4 +1,5 @@
 import { Keyboard, LogOut, Settings, User } from "lucide-react";
+import { useRef } from "react";
 import { Link } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
@@ -11,14 +12,11 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { logoutUser } from "@/slices/authSlice";
-import { apiSlice } from "@/slices/apiSlice";
-import { useAppDispatch } from "@/app/hooks";
-import { toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { useLogout } from "@/hooks/useLogout";
 
 export function UserDropdownMenu({
   user,
+  onOpenShortcuts,
 }: {
   user: {
     _id: string;
@@ -27,19 +25,21 @@ export function UserDropdownMenu({
     fullName: string;
     userName: string;
   };
+  onOpenShortcuts: (returnFocusTo: HTMLElement | null) => void;
 }) {
-  const dispatch = useAppDispatch();
-  const handleLogoutUser = () => {
-    toast.success("Logout Successful");
-    setTimeout(() => {
-      dispatch(apiSlice.util.resetApiState());
-      dispatch(logoutUser(null));
-    }, 800);
-  };
+  const logout = useLogout();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="rounded-full">
+        <Button
+          ref={triggerRef}
+          variant="ghost"
+          size="icon"
+          className="rounded-full"
+          aria-label="Account menu"
+        >
           <User size={20} />
         </Button>
       </DropdownMenuTrigger>
@@ -59,13 +59,10 @@ export function UserDropdownMenu({
           </a>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <button onClick={handleLogoutUser} className="w-full">
-          <DropdownMenuItem>
-            <LogOut className="w-4 h-4 mr-2" />
-            <span>Log out</span>
-            <DropdownMenuShortcut>⇧⌘Q</DropdownMenuShortcut>
-          </DropdownMenuItem>
-        </button>
+        <DropdownMenuItem className="cursor-pointer" onSelect={logout}>
+          <LogOut className="w-4 h-4 mr-2" />
+          <span>Log out</span>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
 
         <DropdownMenuGroup>
@@ -73,13 +70,18 @@ export function UserDropdownMenu({
             <Link to="/settings" className="flex items-center w-full">
               <Settings className="w-4 h-4 mr-2" />
               <span>Settings</span>
-              <DropdownMenuShortcut>⌘S</DropdownMenuShortcut>
+              <DropdownMenuShortcut>g ,</DropdownMenuShortcut>
             </Link>
           </DropdownMenuItem>
-          <DropdownMenuItem>
+          <DropdownMenuItem
+            className="cursor-pointer"
+            // The menu item unmounts with the menu, so return focus to the
+            // menu button when the dialog closes.
+            onSelect={() => onOpenShortcuts(triggerRef.current)}
+          >
             <Keyboard className="w-4 h-4 mr-2" />
             <span>Keyboard shortcuts</span>
-            <DropdownMenuShortcut>⌘K</DropdownMenuShortcut>
+            <DropdownMenuShortcut>?</DropdownMenuShortcut>
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>

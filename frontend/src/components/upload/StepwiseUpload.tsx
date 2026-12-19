@@ -32,7 +32,7 @@ import {
   usePublishVideoMutation,
   useUpdateVideoMutation,
 } from "@/slices/videoApiSlice";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 interface VideoUploadFormData {
   _id?: string;
@@ -67,6 +67,7 @@ interface Step4Props {
   navigateToStep: (step: number, data: Partial<VideoUploadFormData>) => void;
   onBack: () => void;
   type: "Upload" | "Edit";
+  onDone: () => void;
 }
 
 interface IPlaylist {
@@ -89,6 +90,22 @@ const validateFileSize = (file: File, maxFileSize: number) => {
   return true;
 };
 
+// Shows the uploaded file's name. When editing an existing video there is no
+// local file (only its URL), so nothing is shown.
+const VideoFileName = ({
+  videoFile,
+}: {
+  videoFile: VideoUploadFormData["videoFile"] | undefined;
+}) =>
+  videoFile instanceof File ? (
+    <>
+      <p className="px-2 pt-6 text-sm">Filename:</p>
+      <p className="px-2 text-lg font-bold break-all max-w-72">
+        {videoFile.name}
+      </p>
+    </>
+  ) : null;
+
 const step2Schema = z.object({
   title: z
     .string()
@@ -97,15 +114,23 @@ const step2Schema = z.object({
   description: z
     .string()
     .max(MAX_DESCRIPTION_LENGTH, "Description cannot exceed 5000 characters"),
-  thumbnail: z.union([
-    z
-      .instanceof(File)
-      .refine(
-        (file) => file.size / 1024 / 1024 < MAX_THUMBNAIL_FILE_SIZE_MB,
-        `File size must be less than ${MAX_THUMBNAIL_FILE_SIZE_MB} MB`
-      ),
-    z.string().url("Invalid URL format for thumbnail"),
-  ]),
+  thumbnail: z.union(
+    [
+      z
+        .instanceof(File)
+        .refine(
+          (file) => file.size / 1024 / 1024 < MAX_THUMBNAIL_FILE_SIZE_MB,
+          `File size must be less than ${MAX_THUMBNAIL_FILE_SIZE_MB} MB`
+        ),
+      z.string().url("Invalid URL format for thumbnail"),
+    ],
+    {
+      errorMap: (issue, ctx) =>
+        issue.code === "invalid_union"
+          ? { message: "Please add a thumbnail image" }
+          : { message: ctx.defaultError },
+    }
+  ),
 });
 
 const Step1 = ({ data, onNext }: Step1Props) => {
@@ -226,6 +251,14 @@ const Step2 = ({ data, onNext, navigateToStep }: Step2Props) => {
   //   (data.thumbnail as string) || null
   // );
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // Errors are computed on every change (to enable/disable Next) but only
+  // shown for fields the user has touched, or after they try to continue.
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [showAllErrors, setShowAllErrors] = useState(false);
+  const visibleErrors = Object.fromEntries(
+    Object.entries(errors).filter(([field]) => showAllErrors || touched[field])
+  );
+  const hasVisibleErrors = Object.keys(visibleErrors).length > 0;
 
   // Validate inputs
   const validateInputs = () => {
@@ -253,12 +286,14 @@ const Step2 = ({ data, onNext, navigateToStep }: Step2Props) => {
 
   const handleDescriptionChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
     setDescription(e.target.value);
+    setTouched((prev) => ({ ...prev, description: true }));
     e.target.style.height = "auto";
     e.target.style.height = `${e.target.scrollHeight}px`;
   };
 
   const handleTitleChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
     setTitle(e.target.value);
+    setTouched((prev) => ({ ...prev, title: true }));
     e.target.style.height = "auto";
     e.target.style.height = `${e.target.scrollHeight}px`;
   };
@@ -267,6 +302,7 @@ const Step2 = ({ data, onNext, navigateToStep }: Step2Props) => {
     if (e.target.files && e.target.files[0]) {
       const selectedFile = e.target.files[0];
       setThumbnail(selectedFile);
+      setTouched((prev) => ({ ...prev, thumbnail: true }));
 
       // Generate preview
       // setThumbnailPreview(URL.createObjectURL(selectedFile));
@@ -274,6 +310,7 @@ const Step2 = ({ data, onNext, navigateToStep }: Step2Props) => {
   };
 
   const handleNextClick = () => {
+    setShowAllErrors(true);
     if (validateInputs()) {
       onNext({ thumbnail, title, description, videoFile: data.videoFile });
       setErrors({});
@@ -295,11 +332,13 @@ const Step2 = ({ data, onNext, navigateToStep }: Step2Props) => {
         navigateToStep={(step, stepData) => {
           if (!Object.keys(errors).length) {
             navigateToStep(step, stepData);
+          } else {
+            setShowAllErrors(true);
           }
         }}
         data={{ description, thumbnail, title, videoFile: data.videoFile }}
         hasErrors={{
-          2: !!Object.keys(errors).length,
+          2: hasVisibleErrors,
           3: false,
           4: false,
         }}
@@ -326,8 +365,10 @@ const Step2 = ({ data, onNext, navigateToStep }: Step2Props) => {
               >
                 Title (required)
               </label>
-              {errors.title && (
-                <p className="mt-1 text-xs text-red-500">{errors.title}</p>
+              {visibleErrors.title && (
+                <p className="mt-1 text-xs text-red-500">
+                  {visibleErrors.title}
+                </p>
               )}
             </div>
 
@@ -349,9 +390,9 @@ const Step2 = ({ data, onNext, navigateToStep }: Step2Props) => {
               >
                 Description
               </label>
-              {errors.description && (
+              {visibleErrors.description && (
                 <p className="mt-1 text-xs text-red-500">
-                  {errors.description}
+                  {visibleErrors.description}
                 </p>
               )}
             </div>
@@ -402,9 +443,9 @@ const Step2 = ({ data, onNext, navigateToStep }: Step2Props) => {
                   onChange={handleFileSelect}
                   className="hidden"
                 />
-                {errors.thumbnail && (
+                {visibleErrors.thumbnail && (
                   <p className="mt-1 text-xs text-red-500">
-                    {errors.thumbnail}
+                    {visibleErrors.thumbnail}
                   </p>
                 )}
               </div>
@@ -419,12 +460,7 @@ const Step2 = ({ data, onNext, navigateToStep }: Step2Props) => {
                 controls
               />
             )}
-            <p className="px-2 pt-6 text-sm">Filename:</p>
-            <p className="px-2 text-lg font-bold max-w-72">
-              {data.videoFile instanceof File
-                ? data.videoFile.name
-                : data.title}
-            </p>
+            <VideoFileName videoFile={data.videoFile} />
           </div>
         </section>
       </div>
@@ -433,7 +469,7 @@ const Step2 = ({ data, onNext, navigateToStep }: Step2Props) => {
         <Button
           onClick={handleNextClick}
           className="px-6 text-lg tracking-wide rounded-3xl"
-          disabled={!!Object.keys(errors).length}
+          disabled={hasVisibleErrors}
         >
           Next
         </Button>
@@ -561,8 +597,7 @@ const Step3 = ({ data, onNext, onBack, navigateToStep }: Step3Props) => {
                 controls
               />
             )}
-            <p className="px-2 pt-6 text-sm">Filename:</p>
-            <p className="px-2 text-lg font-bold max-w-72">{data.title}</p>
+            <VideoFileName videoFile={data.videoFile} />
           </div>
         </section>
       </div>
@@ -587,7 +622,13 @@ const Step3 = ({ data, onNext, onBack, navigateToStep }: Step3Props) => {
   );
 };
 
-const Step4 = ({ data, onBack, navigateToStep, type }: Step4Props) => {
+const Step4 = ({
+  data,
+  onBack,
+  navigateToStep,
+  type,
+  onDone,
+}: Step4Props) => {
   const [searchedPlaylists, setSearchedPlaylists] = useState<IPlaylist[]>([]);
   const [SelectedPlayListIds, setSelectedPlaylistIds] = useState<string[]>(
     data.playlists || []
@@ -597,6 +638,7 @@ const Step4 = ({ data, onBack, navigateToStep, type }: Step4Props) => {
   const [showUploadProgress, setShowUploadProgress] = useState(false);
 
   const navigate = useNavigate();
+  const location = useLocation();
 
   const videoFileUrl = useMemo(
     () =>
@@ -694,12 +736,15 @@ const Step4 = ({ data, onBack, navigateToStep, type }: Step4Props) => {
 
         toast.success("Video Published successfully");
 
-        navigate("/");
+        onDone();
+        // New uploads are listed (with their visibility) under Your Videos.
+        if (location.pathname !== "/your-videos") navigate("/your-videos");
       }
     } catch (error: any) {
       console.log(error?.data?.error || error);
       toast.error(
-        `${error?.data?.error}` ||
+        error?.data?.error ||
+          error?.data?.message ||
           "Something went wrong during upload, please try after sometime"
       );
       setShowUploadProgress(false);
@@ -727,14 +772,15 @@ const Step4 = ({ data, onBack, navigateToStep, type }: Step4Props) => {
       if (response.success) {
         toast.success("Changes saved successfully");
 
-        navigate("/");
+        onDone();
       }
     } catch (error: any) {
       console.log(error);
 
       console.log(error?.data?.error);
       toast.error(
-        `${error?.data?.error}` ||
+        error?.data?.error ||
+          error?.data?.message ||
           "Something went wrong during saving changes, please try after sometime"
       );
     }
@@ -976,8 +1022,7 @@ const Step4 = ({ data, onBack, navigateToStep, type }: Step4Props) => {
                     controls
                   />
                 )}
-                <p className="px-2 pt-6 text-sm">Filename:</p>
-                <p className="px-2 text-lg font-bold max-w-72">{data.title}</p>
+                <VideoFileName videoFile={data.videoFile} />
               </div>
             </section>
           </div>
@@ -1039,6 +1084,15 @@ const StepwiseUpload = ({
 
   const handleBack = () => setStep((prev) => prev - 1);
 
+  const [open, setOpen] = useState(false);
+  // Every session starts fresh: opening loads the latest editData (it may have
+  // been refetched after a previous save), closing discards unsaved changes.
+  const handleOpenChange = (nextOpen: boolean) => {
+    setOpen(nextOpen);
+    setStep(initialStep || 1);
+    setData(type === "Edit" ? { ...editData } : {});
+  };
+
   const handleNavigateToStep = (
     finalStep: number,
     newData: Partial<VideoUploadFormData>
@@ -1057,7 +1111,7 @@ const StepwiseUpload = ({
   };
 
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         {type === "Upload" ? (
           <Button
@@ -1102,6 +1156,7 @@ const StepwiseUpload = ({
             onBack={handleBack}
             navigateToStep={handleNavigateToStep}
             type={type}
+            onDone={() => handleOpenChange(false)}
           />
         )}
       </DialogContent>

@@ -18,6 +18,16 @@ export const usersApiSlice = apiSlice.injectEndpoints({
       }),
     }),
 
+    // logout: revokes the refresh token server-side and clears auth cookies
+    logout: builder.mutation<void, void>({
+      query: () => ({
+        url: `${USERS_URL}/logout`,
+        method: "POST",
+        // Skip the proactive token refresh so logout always reaches the server.
+        skipReauth: true,
+      }),
+    }),
+
     // register request to backend
     register: builder.mutation({
       query: (data) => {
@@ -175,6 +185,7 @@ export const usersApiSlice = apiSlice.injectEndpoints({
 
 export const {
   useLoginMutation,
+  useLogoutMutation,
   useRegisterMutation,
   useGetCurrentUserQuery,
   useGetUserChannelDetailsQuery,

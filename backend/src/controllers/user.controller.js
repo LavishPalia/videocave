@@ -417,7 +417,7 @@ const loginUser = asyncHandler(async (req, res, next) => {
 
   if (!user) {
     return next(
-      new ApiError(400, "User does not eixst, please create an account.")
+      new ApiError(400, "User does not exist, please create an account.")
     );
   }
 
@@ -481,21 +481,39 @@ const checkEmailVerificationStatus = asyncHandler(async (req, res, next) => {
 });
 
 const logoutUser = asyncHandler(async (req, res, next) => {
-  await User.findByIdAndUpdate(
-    req.user._id,
-    {
-      $unset: {
-        refreshToken: 1,
-      },
-    },
-    {
-      new: true,
-    }
-  );
+  // Identify the session from the access token when it is still valid,
+  // otherwise from the refresh token, so an expired access token can't leave
+  // the refresh token alive.
+  let revokeFilter = req.user ? { _id: req.user._id } : null;
 
+  const incomingRefreshToken =
+    req.cookies?.refreshToken || req.body?.refreshToken;
+
+  if (!revokeFilter && typeof incomingRefreshToken === "string") {
+    try {
+      const decodedUser = jwt.verify(
+        incomingRefreshToken,
+        process.env.REFRESH_TOKEN_SECRET
+      );
+      revokeFilter = {
+        _id: decodedUser._id,
+        refreshToken: incomingRefreshToken,
+      };
+    } catch (_err) {
+      // Invalid or expired refresh token: nothing left to revoke.
+    }
+  }
+
+  if (revokeFilter) {
+    await User.updateOne(revokeFilter, { $unset: { refreshToken: 1 } });
+  }
+
+  // Must match the attributes the cookies were set with (SameSite=None),
+  // otherwise browsers ignore the cross-site clear in production.
   const cookieOptions = {
     httpOnly: true,
     secure: true,
+    sameSite: "None",
   };
 
   res
@@ -799,14 +817,18 @@ const getUserChannelDetails = asyncHandler(async (req, res, next) => {
     );
   }
 
+  // A channel's email is private: only return it to the channel's owner.
+  const channel = channelDetails[0];
+  const isOwnChannel =
+    req.user && channel._id.toString() === req.user._id.toString();
+  if (!isOwnChannel) {
+    delete channel.email;
+  }
+
   res
     .status(200)
     .json(
-      new ApiResponse(
-        200,
-        channelDetails[0],
-        "Channel details fetched successfully"
-      )
+      new ApiResponse(200, channel, "Channel details fetched successfully")
     );
 });
 
