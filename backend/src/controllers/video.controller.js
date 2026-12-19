@@ -10,6 +10,7 @@ import { User } from "../models/User.model.js";
 import mongoose, { isValidObjectId } from "mongoose";
 import { Playlist } from "../models/Playlist.model.js";
 import { authorizedOwner } from "./playlist.controller.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 
 const addVideoToPlaylistUtility = asyncHandler(
   async (videoId, playlistId, req) => {
@@ -135,14 +136,21 @@ const getVideoById = asyncHandler(async (req, res, next) => {
     return next(new ApiError(400, "invalid video id"));
   }
 
+  const existingVideo = await Video.findById(videoId).select("owner isPublished");
+
+  // Unpublished videos are only visible to their owner. Respond with 404 so
+  // we don't reveal that a draft with this id exists.
+  const isOwner =
+    req.user && existingVideo?.owner?.toString() === req.user._id.toString();
+
+  if (!existingVideo || (!existingVideo.isPublished && !isOwner)) {
+    return next(new ApiError(404, `video with id ${videoId} does not exist`));
+  }
+
   let video = await Video.updateOne(
     { _id: new mongoose.Types.ObjectId(videoId) },
     { $inc: { views: 1 } }
   );
-
-  if (!video) {
-    return next(new ApiError(500, `video with id ${videoId} does not exist`));
-  }
 
   // pipeline
   const pipeline = [
@@ -598,16 +606,21 @@ const deleteVideo = asyncHandler(async (req, res, next) => {
 });
 
 const searchVideosAndChannels = asyncHandler(async (req, res, next) => {
-  const { query, page = 1, limit = 10 } = req.query;
+  const { page = 1, limit = 10 } = req.query;
+  const query = typeof req.query.query === "string" ? req.query.query.trim() : "";
+
+  if (!query) {
+    return next(new ApiError(400, "search query is required"));
+  }
+
+  // Treat the user's input as literal text, not as a regular expression.
+  const queryRegex = new RegExp(escapeRegex(query), "i");
 
   // Channel search pipeline
   const channelPipeline = [
     {
       $match: {
-        $or: [
-          { userName: { $regex: new RegExp(query, "i") } },
-          { fullName: { $regex: new RegExp(query, "i") } },
-        ],
+        $or: [{ userName: queryRegex }, { fullName: queryRegex }],
       },
     },
     {
@@ -618,7 +631,10 @@ const searchVideosAndChannels = asyncHandler(async (req, res, next) => {
           {
             $match: {
               $expr: {
-                $eq: ["$owner", "$$ownerId"],
+                $and: [
+                  { $eq: ["$owner", "$$ownerId"] },
+                  { $eq: ["$isPublished", true] },
+                ],
               },
             },
           },
@@ -687,13 +703,14 @@ const searchVideosAndChannels = asyncHandler(async (req, res, next) => {
 
   // Video search pipeline
   const videoPipeline = [
-    { $match: { $text: { $search: query } } },
+    { $match: { $text: { $search: query }, isPublished: true } },
     {
       $lookup: {
         from: "users",
         localField: "owner",
         foreignField: "_id",
         as: "owner",
+        pipeline: [{ $project: { userName: 1, fullName: 1, avatar: 1 } }],
       },
     },
     { $addFields: { owner: { $arrayElemAt: ["$owner", 0] } } },
@@ -703,7 +720,10 @@ const searchVideosAndChannels = asyncHandler(async (req, res, next) => {
 
   const [matchingChannel] = await User.aggregate(channelPipeline);
   const videos = await Video.aggregate(videoPipeline);
-  const totalVideos = await Video.countDocuments({ $text: { $search: query } });
+  const totalVideos = await Video.countDocuments({
+    $text: { $search: query },
+    isPublished: true,
+  });
 
   res.status(200).json(
     new ApiResponse(

@@ -417,7 +417,7 @@ const loginUser = asyncHandler(async (req, res, next) => {
 
   if (!user) {
     return next(
-      new ApiError(400, "User does not eixst, please create an account.")
+      new ApiError(400, "User does not exist, please create an account.")
     );
   }
 
@@ -493,9 +493,12 @@ const logoutUser = asyncHandler(async (req, res, next) => {
     }
   );
 
+  // Must match the attributes the cookies were set with (SameSite=None),
+  // otherwise browsers ignore the cross-site clear in production.
   const cookieOptions = {
     httpOnly: true,
     secure: true,
+    sameSite: "None",
   };
 
   res
@@ -799,14 +802,18 @@ const getUserChannelDetails = asyncHandler(async (req, res, next) => {
     );
   }
 
+  // A channel's email is private: only return it to the channel's owner.
+  const channel = channelDetails[0];
+  const isOwnChannel =
+    req.user && channel._id.toString() === req.user._id.toString();
+  if (!isOwnChannel) {
+    delete channel.email;
+  }
+
   res
     .status(200)
     .json(
-      new ApiResponse(
-        200,
-        channelDetails[0],
-        "Channel details fetched successfully"
-      )
+      new ApiResponse(200, channel, "Channel details fetched successfully")
     );
 });
 

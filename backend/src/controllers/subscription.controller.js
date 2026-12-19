@@ -336,7 +336,10 @@ const getLatestVideoFromSubscribedChannels = asyncHandler(
             {
               $match: {
                 $expr: {
-                  $eq: ["$owner", "$$channels"],
+                  $and: [
+                    { $eq: ["$owner", "$$channels"] },
+                    { $eq: ["$isPublished", true] },
+                  ],
                 },
               },
             },
