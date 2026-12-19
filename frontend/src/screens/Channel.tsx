@@ -14,6 +14,7 @@ import { formatTimeAgo } from "@/utils/formatTimeAgo";
 import { useToggleSubscriptionMutation } from "@/slices/subscriptionsApiSlice";
 import { useAppDispatch, useAppSelector } from "@/app/hooks";
 import SignInPopover from "@/components/SignInPopover";
+import CommunityPosts from "@/components/CommunityPosts";
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { FaCircleCheck } from "react-icons/fa6";
@@ -343,10 +344,15 @@ const Channel = () => {
                 </div>
               )}
 
-              {activeTab === "Community" && (
-                <div className="py-16 text-center text-muted-foreground">
-                  No community posts yet.
-                </div>
+              {activeTab === "Community" && channelId && (
+                <CommunityPosts
+                  channelId={channelId}
+                  isOwner={
+                    isLoggedIn &&
+                    !!loggedInUser?.data?._id &&
+                    loggedInUser.data._id === channelId
+                  }
+                />
               )}
             </div>
           )}

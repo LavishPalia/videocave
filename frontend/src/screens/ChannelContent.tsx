@@ -1,5 +1,6 @@
 import { Loader2, PlaySquare } from "lucide-react";
 import AuthGateEmptyState from "@/components/AuthGateEmptyState";
+import CommunityPosts from "@/components/CommunityPosts";
 import PageHeader from "@/components/PageHeader";
 import Sidebar from "@/components/Sidebar";
 
@@ -131,7 +132,8 @@ const ChannelContent = () => {
 
             <hr className="mt-2" />
 
-            <div className="">
+            {activeTab === "Videos" && (
+              <div className="">
               {isVideosLoading && (
                 <div className="flex items-center justify-center min-h-screen">
                   <Loader2 size={40} className="animate-spin" />
@@ -255,6 +257,17 @@ const ChannelContent = () => {
                 )
               )}
             </div>
+            )}
+
+            {activeTab === "Playlists" && (
+              <div className="py-16 text-center text-muted-foreground">
+                Manage your playlists from the Playlists page.
+              </div>
+            )}
+
+            {activeTab === "Community" && channelId && (
+              <CommunityPosts channelId={channelId} isOwner={true} />
+            )}
           </div>
         </div>
       </div>

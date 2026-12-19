@@ -1,0 +1,78 @@
+import { TWEETS_URL } from "@/constants";
+import { apiSlice } from "./apiSlice";
+
+export const tweetsApiSlice = apiSlice.injectEndpoints({
+  endpoints: (builder) => ({
+    getUserTweets: builder.query({
+      query: (userId: string) => ({
+        url: `${TWEETS_URL}/user/${userId}`,
+      }),
+    }),
+
+    createTweet: builder.mutation({
+      query: ({
+        content,
+        image,
+        type = "text",
+        pollOptions,
+      }: {
+        content: string;
+        image?: File | null;
+        type?: "text" | "poll";
+        pollOptions?: string[];
+      }) => {
+        const formData = new FormData();
+        formData.append("type", type);
+        formData.append("content", content);
+        if (type === "text" && image) {
+          formData.append("image", image);
+        }
+        if (type === "poll" && pollOptions) {
+          formData.append("pollOptions", JSON.stringify(pollOptions));
+        }
+        return {
+          url: TWEETS_URL,
+          method: "POST",
+          body: formData,
+        };
+      },
+    }),
+
+    votePoll: builder.mutation({
+      query: ({
+        tweetId,
+        optionId,
+      }: {
+        tweetId: string;
+        optionId: string;
+      }) => ({
+        url: `${TWEETS_URL}/${tweetId}/vote`,
+        method: "POST",
+        body: { optionId },
+      }),
+    }),
+
+    updateTweet: builder.mutation({
+      query: ({ tweetId, content }: { tweetId: string; content: string }) => ({
+        url: `${TWEETS_URL}/${tweetId}`,
+        method: "PATCH",
+        body: { content },
+      }),
+    }),
+
+    deleteTweet: builder.mutation({
+      query: (tweetId: string) => ({
+        url: `${TWEETS_URL}/${tweetId}`,
+        method: "DELETE",
+      }),
+    }),
+  }),
+});
+
+export const {
+  useGetUserTweetsQuery,
+  useCreateTweetMutation,
+  useVotePollMutation,
+  useUpdateTweetMutation,
+  useDeleteTweetMutation,
+} = tweetsApiSlice;

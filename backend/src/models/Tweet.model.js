@@ -1,14 +1,43 @@
 import mongoose from "mongoose";
 
+const pollOptionSchema = new mongoose.Schema({
+  text: {
+    type: String,
+    required: true,
+    trim: true,
+  },
+  votes: [
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+    },
+  ],
+});
+
 const tweetSchema = new mongoose.Schema(
   {
+    type: {
+      type: String,
+      enum: ["text", "poll"],
+      default: "text",
+    },
     content: {
       type: String,
       required: true,
+      trim: true,
+    },
+    image: {
+      type: String,
+      default: "",
+    },
+    pollOptions: {
+      type: [pollOptionSchema],
+      default: [],
     },
     owner: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
+      required: true,
     },
   },
   {
