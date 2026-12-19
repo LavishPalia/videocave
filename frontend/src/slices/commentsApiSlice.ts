@@ -16,14 +16,36 @@ export const commentsApiSlice = apiSlice.injectEndpoints({
           url: `${COMMENTS_URL}/${videoId}`,
           method: "POST",
           headers: {
-            "Content-Type": "application/json", // Set Content-Type header
+            "Content-Type": "application/json",
           },
           body: JSON.stringify({ comment }),
         };
       },
     }),
+
+    updateComment: builder.mutation({
+      query: ({ commentId, updatedComment }) => ({
+        url: `${COMMENTS_URL}/c/${commentId}`,
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ updatedComment }),
+      }),
+    }),
+
+    deleteComment: builder.mutation({
+      query: (commentId) => ({
+        url: `${COMMENTS_URL}/c/${commentId}`,
+        method: "DELETE",
+      }),
+    }),
   }),
 });
 
-export const { useGetVideoCommentsQuery, useAddCommentMutation } =
-  commentsApiSlice;
+export const {
+  useGetVideoCommentsQuery,
+  useAddCommentMutation,
+  useUpdateCommentMutation,
+  useDeleteCommentMutation,
+} = commentsApiSlice;

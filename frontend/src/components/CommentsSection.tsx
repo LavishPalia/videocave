@@ -1,20 +1,61 @@
 import React, { useState } from "react";
 import {
   useAddCommentMutation,
+  useDeleteCommentMutation,
   useGetVideoCommentsQuery,
+  useUpdateCommentMutation,
 } from "@/slices/commentsApiSlice";
 import { useGetCurrentUserQuery } from "@/slices/usersApiSlice";
 import Button from "@/components/Button";
 import { formatTimeAgo } from "@/utils/formatTimeAgo";
-import { ThumbsDown, ThumbsUp, EllipsisVertical, CircleUserRound } from "lucide-react";
+import {
+  ThumbsDown,
+  ThumbsUp,
+  EllipsisVertical,
+  CircleUserRound,
+  Pencil,
+  Trash2,
+  Loader2,
+} from "lucide-react";
 import { toast } from "react-toastify";
 import { useAppSelector } from "@/app/hooks";
 import SignInPopover from "@/components/SignInPopover";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+
+interface VideoComment {
+  _id: string;
+  owner: string;
+  userDetails: {
+    userName: string;
+    avatar: string;
+    fullName: string;
+  }[];
+  updatedAt: Date;
+  createdAt?: Date;
+  content: string;
+}
 
 const CommentsSection = ({ videoId }: { videoId: string }) => {
   const [enteredComment, setEnteredComment] = useState("");
   const [isFocused, setIsFocused] = useState(false);
-  const [hoveredCommentId, setHoveredCommentId] = useState<string | null>(null);
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
+  const [editingContent, setEditingContent] = useState("");
+  const [commentToDelete, setCommentToDelete] = useState<VideoComment | null>(
+    null
+  );
 
   const { data: comments, refetch: refetchComments } = useGetVideoCommentsQuery(
     videoId,
@@ -26,6 +67,10 @@ const CommentsSection = ({ videoId }: { videoId: string }) => {
     skip: !isLoggedIn,
   });
   const [addComment, { isLoading: isAddingComment }] = useAddCommentMutation();
+  const [updateComment, { isLoading: isUpdatingComment }] =
+    useUpdateCommentMutation();
+  const [deleteComment, { isLoading: isDeletingComment }] =
+    useDeleteCommentMutation();
 
   const handleCommentInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     setEnteredComment(e.target.value);
@@ -38,15 +83,13 @@ const CommentsSection = ({ videoId }: { videoId: string }) => {
   const handleAddComment = async () => {
     try {
       if (enteredComment.trim()) {
-        await addComment({ videoId, comment: enteredComment });
+        await addComment({ videoId, comment: enteredComment.trim() }).unwrap();
         setEnteredComment("");
         setIsFocused(false);
-        toast.success(`Comment added"`);
+        toast.success("Comment added");
         refetchComments();
       }
-    } catch (error) {
-      setEnteredComment("");
-      setIsFocused(false);
+    } catch (_error) {
       toast.error("Failed to add comment");
     }
   };
@@ -56,9 +99,45 @@ const CommentsSection = ({ videoId }: { videoId: string }) => {
     setIsFocused(false);
   };
 
+  const startEditing = (comment: VideoComment) => {
+    setEditingCommentId(comment._id);
+    setEditingContent(comment.content);
+  };
+
+  const cancelEditing = () => {
+    setEditingCommentId(null);
+    setEditingContent("");
+  };
+
+  const handleSaveEdit = async (commentId: string) => {
+    const trimmed = editingContent.trim();
+    if (!trimmed) return;
+    try {
+      await updateComment({ commentId, updatedComment: trimmed }).unwrap();
+      toast.success("Comment updated");
+      setEditingCommentId(null);
+      setEditingContent("");
+      refetchComments();
+    } catch (_error) {
+      toast.error("Failed to update comment");
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!commentToDelete) return;
+    try {
+      await deleteComment(commentToDelete._id).unwrap();
+      toast.success("Comment deleted");
+      setCommentToDelete(null);
+      refetchComments();
+    } catch (_error) {
+      toast.error("Failed to delete comment");
+    }
+  };
+
   return (
     <div className="pt-4">
-      <p className="text-xl">{comments?.data?.count} Comments</p>
+      <p className="text-xl">{comments?.data?.count || 0} Comments</p>
       <div className="flex gap-4 pt-8">
         {isLoggedIn && loggedInUser?.data?.avatar ? (
           <img
@@ -75,11 +154,19 @@ const CommentsSection = ({ videoId }: { videoId: string }) => {
         {isLoggedIn ? (
           <input
             type="text"
-            className="w-full h-5 pb-1 bg-transparent border-b-2 focus:border-b-2 focus:border-gray-100 focus:outline-none"
+            className="w-full h-5 pb-1 bg-transparent border-b-2 focus:border-b-2 border-border focus:border-foreground focus:outline-none"
             placeholder="Add a comment..."
             value={enteredComment}
             onChange={handleCommentInput}
             onFocus={handleFocus}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && enteredComment.trim() && !isAddingComment) {
+                e.preventDefault();
+                handleAddComment();
+              } else if (e.key === "Escape") {
+                handleCancel();
+              }
+            }}
           />
         ) : (
           <SignInPopover
@@ -107,69 +194,156 @@ const CommentsSection = ({ videoId }: { videoId: string }) => {
           </Button>
           <Button
             onClick={handleAddComment}
-            variant={enteredComment === "" ? "disabled" : "ghost"}
+            variant={enteredComment.trim() === "" ? "disabled" : "ghost"}
             className={`px-4 rounded-3xl text-sm ${
-              enteredComment === ""
+              enteredComment.trim() === ""
                 ? "text-gray-500"
-                : "dark:bg-[#3ea6ff] text-black dark:hover:dark:bg-[#3ea5ffdd]"
+                : "bg-sky-500 text-white hover:bg-sky-600"
             }`}
-            disabled={enteredComment === "" || isAddingComment}
+            disabled={enteredComment.trim() === "" || isAddingComment}
           >
-            Comment
+            {isAddingComment ? "Posting..." : "Comment"}
           </Button>
         </div>
       )}
-      {comments?.data?.videoComments?.map(
-        (comment: {
-          _id: string;
-          userDetails: {
-            userName: string;
-            avatar: string;
-            fullName: string;
-          }[];
-          updatedAt: Date;
-          content: string;
-        }) => (
+
+      {comments?.data?.videoComments?.map((comment: VideoComment) => {
+        const isOwner =
+          isLoggedIn &&
+          !!loggedInUser?.data?._id &&
+          loggedInUser.data._id === comment.owner;
+        const isEditing = editingCommentId === comment._id;
+        const wasEdited =
+          comment.createdAt &&
+          new Date(comment.updatedAt).getTime() -
+            new Date(comment.createdAt).getTime() >
+            1000;
+
+        return (
           <div
-            className="flex w-full gap-4 mt-4"
+            className="flex w-full gap-4 mt-4 group/comment"
             key={comment._id}
-            onMouseEnter={() => setHoveredCommentId(comment._id)}
-            onMouseLeave={() => setHoveredCommentId(null)}
           >
             <img
               src={comment?.userDetails[0]?.avatar}
               alt={comment?.userDetails[0]?.fullName}
-              className="object-cover object-center rounded-full size-12"
+              className="object-cover object-center rounded-full size-12 shrink-0"
               loading="lazy"
             />
-            <div className="flex flex-col grow">
-              <div className="flex gap-4">
-                <p>@{comment?.userDetails[0]?.userName}</p>
-                <p>
-                  {formatTimeAgo(new Date(comment?.updatedAt))}
+            <div className="flex flex-col min-w-0 grow">
+              <div className="flex items-center gap-2">
+                <p className="text-sm font-medium">
+                  @{comment?.userDetails[0]?.userName}
                 </p>
-                <div
-                  className={`flex self-center ml-auto ${
-                    hoveredCommentId === comment._id ? "" : "hidden"
-                  } absolute right-2`}
-                >
-                  <Button variant="ghost" size="icon">
-                    <EllipsisVertical size={20} className="cursor-pointer" />
-                  </Button>
-                </div>
+                <p className="text-xs text-muted-foreground">
+                  {formatTimeAgo(new Date(comment?.updatedAt))}
+                  {wasEdited ? " (edited)" : ""}
+                </p>
+
+                {isOwner && !isEditing && (
+                  <div className="ml-auto transition-opacity opacity-0 group-hover/comment:opacity-100 group-focus-within/comment:opacity-100">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label="Comment options"
+                          className="size-8"
+                        >
+                          <EllipsisVertical size={18} />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-36">
+                        <DropdownMenuItem
+                          onClick={() => startEditing(comment)}
+                          className="gap-2 cursor-pointer"
+                        >
+                          <Pencil size={15} />
+                          <span>Edit</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => setCommentToDelete(comment)}
+                          className="gap-2 text-red-500 cursor-pointer focus:text-red-500"
+                        >
+                          <Trash2 size={15} />
+                          <span>Delete</span>
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                )}
               </div>
 
-              <p className="w-[95%]">
-                {comment?.content}
-              </p>
+              {isEditing ? (
+                <div className="mt-2 space-y-2">
+                  <input
+                    type="text"
+                    value={editingContent}
+                    onChange={(e) => setEditingContent(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") cancelEditing();
+                      if (e.key === "Enter" && editingContent.trim()) {
+                        handleSaveEdit(comment._id);
+                      }
+                    }}
+                    autoFocus
+                    className="w-full pb-1 text-sm bg-transparent border-b-2 border-sky-500 focus:outline-none"
+                  />
+                  <div className="flex justify-end gap-2">
+                    <Button
+                      onClick={cancelEditing}
+                      variant="ghost"
+                      className="px-3 py-1.5 text-xs rounded-full"
+                      disabled={isUpdatingComment}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      onClick={() => handleSaveEdit(comment._id)}
+                      className={`px-3 py-1.5 text-xs rounded-full ${
+                        editingContent.trim() === "" ||
+                        editingContent.trim() === comment.content
+                          ? "opacity-50"
+                          : "bg-sky-500 text-white hover:bg-sky-600"
+                      }`}
+                      disabled={
+                        isUpdatingComment ||
+                        editingContent.trim() === "" ||
+                        editingContent.trim() === comment.content
+                      }
+                    >
+                      {isUpdatingComment ? (
+                        <span className="inline-flex items-center gap-1">
+                          <Loader2 size={12} className="animate-spin" />
+                          Saving...
+                        </span>
+                      ) : (
+                        "Save"
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <p className="w-[95%] text-sm mt-0.5 break-words">
+                  {comment?.content}
+                </p>
+              )}
 
               <div className="flex">
                 {isLoggedIn ? (
                   <>
-                    <Button variant="ghost" size="icon" className="justify-normal">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="justify-normal"
+                    >
                       <ThumbsUp size={16} />
                     </Button>
-                    <Button variant="ghost" size="icon" className="justify-normal">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="justify-normal"
+                    >
                       <ThumbsDown size={16} />
                     </Button>
                     <button className="pl-4 text-xs">Reply</button>
@@ -180,7 +354,11 @@ const CommentsSection = ({ videoId }: { videoId: string }) => {
                       title="Want to join the conversation?"
                       description="Sign in to continue"
                     >
-                      <Button variant="ghost" size="icon" className="justify-normal">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="justify-normal"
+                      >
                         <ThumbsUp size={16} />
                       </Button>
                     </SignInPopover>
@@ -188,7 +366,11 @@ const CommentsSection = ({ videoId }: { videoId: string }) => {
                       title="Want to join the conversation?"
                       description="Sign in to continue"
                     >
-                      <Button variant="ghost" size="icon" className="justify-normal">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="justify-normal"
+                      >
                         <ThumbsDown size={16} />
                       </Button>
                     </SignInPopover>
@@ -205,8 +387,49 @@ const CommentsSection = ({ videoId }: { videoId: string }) => {
               </div>
             </div>
           </div>
-        )
-      )}
+        );
+      })}
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog
+        open={!!commentToDelete}
+        onOpenChange={(open) => {
+          if (!open) setCommentToDelete(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Delete comment</DialogTitle>
+            <DialogDescription>
+              Delete your comment permanently?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button
+              variant="ghost"
+              onClick={() => setCommentToDelete(null)}
+              disabled={isDeletingComment}
+              className="px-4 py-2 text-sm rounded-full"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleConfirmDelete}
+              disabled={isDeletingComment}
+              className="px-4 py-2 text-sm text-white bg-red-600 rounded-full hover:bg-red-700"
+            >
+              {isDeletingComment ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <Loader2 size={14} className="animate-spin" />
+                  Deleting...
+                </span>
+              ) : (
+                "Delete"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
