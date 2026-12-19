@@ -1,12 +1,12 @@
 import mongoose, { isValidObjectId } from "mongoose";
 import { Comment } from "../models/Comment.model.js";
+import { Like } from "../models/Like.model.js";
 import { Video } from "../models/Video.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 
-const getVideoComments = asyncHandler(async (req, res) => {
-  //TODO: get all comments for a video
+const getVideoComments = asyncHandler(async (req, res, next) => {
   const { videoId } = req.params;
   const { page = 1, limit = 10 } = req.query;
 
@@ -20,11 +20,20 @@ const getVideoComments = asyncHandler(async (req, res) => {
 
   const video = await Video.findById(videoId);
   if (!video) {
-    return next(new ApiError(500, `video with id ${videoId} does not exist`));
+    return next(new ApiError(404, `video with id ${videoId} does not exist`));
   }
 
+  const userObjectId = req.user
+    ? new mongoose.Types.ObjectId(req.user._id)
+    : null;
+
   const pipeline = [
-    { $match: { video: new mongoose.Types.ObjectId(videoId) } },
+    {
+      $match: {
+        video: new mongoose.Types.ObjectId(videoId),
+        $or: [{ parentComment: null }, { parentComment: { $exists: false } }],
+      },
+    },
     {
       $lookup: {
         from: "users",
@@ -43,15 +52,85 @@ const getVideoComments = asyncHandler(async (req, res) => {
         ],
       },
     },
+    {
+      $lookup: {
+        from: "likes",
+        localField: "_id",
+        foreignField: "comment",
+        as: "likes",
+      },
+    },
+    {
+      $lookup: {
+        from: "comments",
+        let: { parentId: "$_id" },
+        pipeline: [
+          {
+            $match: {
+              $expr: { $eq: ["$parentComment", "$$parentId"] },
+            },
+          },
+          { $sort: { createdAt: 1 } },
+          {
+            $lookup: {
+              from: "users",
+              localField: "owner",
+              foreignField: "_id",
+              as: "userDetails",
+              pipeline: [
+                {
+                  $project: {
+                    _id: 0,
+                    userName: 1,
+                    fullName: 1,
+                    avatar: 1,
+                  },
+                },
+              ],
+            },
+          },
+          {
+            $lookup: {
+              from: "likes",
+              localField: "_id",
+              foreignField: "comment",
+              as: "likes",
+            },
+          },
+          {
+            $addFields: {
+              likesCount: { $size: "$likes" },
+              isLiked: userObjectId
+                ? { $in: [userObjectId, "$likes.likedBy"] }
+                : false,
+            },
+          },
+          {
+            $project: {
+              likes: 0,
+            },
+          },
+        ],
+        as: "replies",
+      },
+    },
+    {
+      $addFields: {
+        likesCount: { $size: "$likes" },
+        isLiked: userObjectId
+          ? { $in: [userObjectId, "$likes.likedBy"] }
+          : false,
+        repliesCount: { $size: "$replies" },
+      },
+    },
+    {
+      $project: {
+        likes: 0,
+      },
+    },
   ];
 
-  // do not use await here because we need to pass the filter created in this step to aggregatePaginate()
   const comments = Comment.aggregate(pipeline);
-
-  if (!comments) {
-    return next(new ApiError(404, "no comments found fot this video"));
-  }
-  // console.log(comments);
 
   const options = {
     page,
@@ -60,8 +139,6 @@ const getVideoComments = asyncHandler(async (req, res) => {
   };
 
   const response = await Comment.aggregatePaginate(comments, options);
-
-  // console.log("\n pagination output: \n", response);
 
   res.status(200).json(
     new ApiResponse(
@@ -85,9 +162,7 @@ const getVideoComments = asyncHandler(async (req, res) => {
 
 const addComment = asyncHandler(async (req, res, next) => {
   const { videoId } = req.params;
-  const { comment } = req.body;
-
-  console.log(videoId, comment);
+  const { comment, parentComment } = req.body;
 
   if (!videoId) {
     return next(new ApiError(400, "video id is missing."));
@@ -99,27 +174,36 @@ const addComment = asyncHandler(async (req, res, next) => {
 
   const video = await Video.findById(videoId);
   if (!video) {
-    return next(new ApiError(500, `video with id ${videoId} does not exist`));
+    return next(new ApiError(404, `video with id ${videoId} does not exist`));
   }
 
-  if (!comment) {
-    return next(new ApiError(400, "comment body is empty!"));
+  if (!comment || !comment.trim()) {
+    return next(new ApiError(400, "comment cannot be empty"));
   }
 
-  // add comment document in DB
-  const createdCommentDoc = await Comment.create({
-    content: comment,
-    owner: req.user._id,
+  let validParentId = null;
+  if (parentComment) {
+    if (!isValidObjectId(parentComment)) {
+      return next(new ApiError(400, "invalid parent comment id"));
+    }
+    const parentDoc = await Comment.findById(parentComment);
+    if (!parentDoc || parentDoc.video.toString() !== videoId.toString()) {
+      return next(new ApiError(404, "parent comment not found"));
+    }
+    // Keep threads one level deep (YouTube-style)
+    validParentId = parentDoc.parentComment || parentDoc._id;
+  }
+
+  const addedComment = await Comment.create({
+    content: comment.trim(),
     video: videoId,
+    owner: req.user._id,
+    parentComment: validParentId,
   });
-
-  console.log(createdCommentDoc);
 
   res
     .status(201)
-    .json(
-      new ApiResponse(200, createdCommentDoc, "comment added successfully")
-    );
+    .json(new ApiResponse(201, addedComment, "Comment added successfully"));
 });
 
 const updateComment = asyncHandler(async (req, res, next) => {
@@ -137,46 +221,15 @@ const updateComment = asyncHandler(async (req, res, next) => {
   const comment = await Comment.findById(commentId);
   if (!comment) {
     return next(
-      new ApiError(500, `comment with id ${commentId} does not exist`)
+      new ApiError(404, `comment with id ${commentId} does not exist`)
     );
   }
 
-  if (!updatedComment) {
+  if (!updatedComment || !updatedComment.trim()) {
     return next(new ApiError(400, "comment body is empty"));
   }
 
-  const pipeline = [
-    {
-      $match: {
-        _id: new mongoose.Types.ObjectId(commentId),
-      },
-    },
-    {
-      $addFields: {
-        isCommentOwner: {
-          $cond: {
-            if: {
-              $eq: ["$owner", new mongoose.Types.ObjectId(req.user._id)],
-            },
-            then: true,
-            else: false,
-          },
-        },
-      },
-    },
-    {
-      $project: {
-        _id: 0,
-        isCommentOwner: 1,
-      },
-    },
-  ];
-
-  // check if the user is the owner of the comment under updation
-  const isOwner = await Comment.aggregate(pipeline);
-  //   console.log(isOwner[0].isCommentOwner);
-
-  if (!isOwner[0].isCommentOwner) {
+  if (comment.owner.toString() !== req.user._id.toString()) {
     return next(
       new ApiError(403, "you are not authorized to update this comment")
     );
@@ -186,13 +239,11 @@ const updateComment = asyncHandler(async (req, res, next) => {
     commentId,
     {
       $set: {
-        content: updatedComment,
+        content: updatedComment.trim(),
       },
     },
     { new: true }
   );
-
-  //   console.log(updatedCommentDoc);
 
   res
     .status(200)
@@ -215,53 +266,28 @@ const deleteComment = asyncHandler(async (req, res, next) => {
   const comment = await Comment.findById(commentId);
   if (!comment) {
     return next(
-      new ApiError(500, `comment with id ${commentId} does not exist`)
+      new ApiError(404, `comment with id ${commentId} does not exist`)
     );
   }
 
-  const pipeline = [
-    {
-      $match: {
-        _id: new mongoose.Types.ObjectId(commentId),
-      },
-    },
-    {
-      $addFields: {
-        isCommentOwner: {
-          $cond: {
-            if: {
-              $eq: ["$owner", new mongoose.Types.ObjectId(req.user._id)],
-            },
-            then: true,
-            else: false,
-          },
-        },
-      },
-    },
-    {
-      $project: {
-        _id: 0,
-        isCommentOwner: 1,
-      },
-    },
-  ];
-
-  // check if the user is the owner of the comment under deletion
-  const isOwner = await Comment.aggregate(pipeline);
-  //   console.log(isOwner[0].isCommentOwner);
-
-  if (!isOwner[0].isCommentOwner) {
+  if (comment.owner.toString() !== req.user._id.toString()) {
     return next(
       new ApiError(403, "you are not authorized to delete this comment")
     );
   }
 
-  const deletedCommentDoc = await Comment.findByIdAndDelete(commentId);
-  console.log(deletedCommentDoc);
+  // Cascade delete replies and likes for both parent and child comments
+  const childReplies = await Comment.find({ parentComment: commentId }).select(
+    "_id"
+  );
+  const allCommentIds = [comment._id, ...childReplies.map((r) => r._id)];
+  await Like.deleteMany({ comment: { $in: allCommentIds } });
+  await Comment.deleteMany({ parentComment: commentId });
+  await Comment.findByIdAndDelete(commentId);
 
   res
     .status(200)
     .json(new ApiResponse(200, {}, "comment deleted successfully"));
 });
 
-export { addComment, updateComment, deleteComment, getVideoComments };
+export { getVideoComments, addComment, updateComment, deleteComment };

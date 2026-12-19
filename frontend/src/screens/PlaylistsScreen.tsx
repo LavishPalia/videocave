@@ -1,12 +1,16 @@
+import { useState } from "react";
 import {
   EllipsisVertical,
   Globe,
   ListVideo,
   Loader2,
   Lock,
+  Pencil,
   Trash2,
 } from "lucide-react";
 import { toast } from "react-toastify";
+import PageHeader from "@/components/PageHeader";
+import Sidebar from "@/components/Sidebar";
 import AuthGateEmptyState from "@/components/AuthGateEmptyState";
 import {
   DropdownMenu,
@@ -14,10 +18,18 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import PageHeader from "@/components/PageHeader";
-import Sidebar from "@/components/Sidebar";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { formatTimeAgo } from "@/utils/formatTimeAgo";
-
 import { useAppSelector } from "@/app/hooks";
 import "react-toastify/dist/ReactToastify.css";
 import {
@@ -53,8 +65,45 @@ const PlaylistsScreen = () => {
     refetch,
   } = useGetUserPlaylistsQuery(userId, { skip: !isLoggedIn || !userId });
 
-  const [updatePlaylist] = useUpdatePlaylistMutation();
+  const [updatePlaylist, { isLoading: isUpdating }] =
+    useUpdatePlaylistMutation();
   const [deletePlaylist] = useDeletePlaylistMutation();
+
+  const [editingPlaylist, setEditingPlaylist] = useState<IPlaylist | null>(
+    null
+  );
+  const [editName, setEditName] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editIsPublic, setEditIsPublic] = useState(true);
+
+  const openEditDialog = (playlist: IPlaylist) => {
+    setEditingPlaylist(playlist);
+    setEditName(playlist.name);
+    setEditDescription(playlist.description || "");
+    setEditIsPublic(playlist.isPublic !== false);
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingPlaylist) return;
+    if (!editName.trim() || !editDescription.trim()) {
+      toast.error("Name and description are required");
+      return;
+    }
+    try {
+      await updatePlaylist({
+        playlistId: editingPlaylist._id,
+        name: editName.trim(),
+        description: editDescription.trim(),
+        isPublic: editIsPublic,
+      }).unwrap();
+      toast.success("Playlist updated");
+      setEditingPlaylist(null);
+      refetch();
+    } catch (_err) {
+      toast.error("Failed to update playlist");
+    }
+  };
 
   const handleToggleVisibility = async (playlist: IPlaylist) => {
     const nextIsPublic = playlist.isPublic === false;
@@ -105,7 +154,7 @@ const PlaylistsScreen = () => {
       <PageHeader />
       <div className="grid grid-cols-[auto,1fr] flex-grow overflow-hidden">
         <Sidebar />
-        <div className="px-4 pb-6 overflow-auto md:px-8">
+        <div className="px-4 py-4 pb-6 overflow-auto md:px-8">
           {isPlaylistsLoading ? (
             <div className="flex items-center justify-center h-full">
               <Loader2 size={48} className="animate-spin text-muted" />
@@ -121,32 +170,32 @@ const PlaylistsScreen = () => {
               </p>
             </div>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {playlists?.data?.map((playlist: IPlaylist) => {
                 const validVideos = (playlist.videos || []).filter(
                   (v) => v && v._id
                 );
                 const firstVideo = validVideos[0];
                 const isPublic = playlist.isPublic !== false;
-                let watchUrl = firstVideo
+                const watchUrl = firstVideo
                   ? `/watch?v=${firstVideo._id}&list=${playlist._id}`
                   : `/playlist?list=${playlist._id}`;
                 return (
                   <div
                     key={playlist._id}
-                    className="flex flex-col rounded-lg shadow-md"
+                    className="flex flex-col rounded-lg"
                   >
-                    <a href={watchUrl} className="block">
+                    <a href={watchUrl} className="block overflow-hidden rounded-xl bg-muted">
                       <img
                         src={firstVideo?.thumbnail || NoThumbnail}
                         alt={playlist.name}
-                        className="object-cover w-full h-full rounded-lg aspect-video"
+                        className="object-cover w-full h-full aspect-video"
                         loading="lazy"
                       />
                     </a>
                     <div className="relative py-2">
                       <a href={watchUrl}>
-                        <h2 className="text-lg font-bold text-gray-900 dark:text-white line-clamp-2 max-w-[70%]">
+                        <h2 className="text-base font-bold text-foreground line-clamp-2 max-w-[80%] hover:text-[var(--brand,#0ea5e9)] transition-colors">
                           {playlist.name}
                         </h2>
                       </a>
@@ -161,11 +210,11 @@ const PlaylistsScreen = () => {
                           {isPublic ? <Globe size={11} /> : <Lock size={11} />}
                           {isPublic ? "Public" : "Private"}
                         </span>
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           updated {formatTimeAgo(new Date(playlist.updatedAt))}{" "}
                           •
                         </p>
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           {validVideos.length}{" "}
                           {validVideos.length === 1 ? "video" : "videos"}
                         </p>
@@ -173,7 +222,7 @@ const PlaylistsScreen = () => {
 
                       <a
                         href={`/playlist?list=${playlist._id}`}
-                        className="text-sm hover:text-sky-500 transition-colors"
+                        className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
                       >
                         View full playlist
                       </a>
@@ -183,13 +232,20 @@ const PlaylistsScreen = () => {
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="absolute top-2 right-1"
+                            className="absolute top-2 right-0 size-8"
                             aria-label="Playlist Options"
                           >
-                            <EllipsisVertical />
+                            <EllipsisVertical size={18} />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-44">
+                          <DropdownMenuItem
+                            onClick={() => openEditDialog(playlist)}
+                            className="gap-2 cursor-pointer"
+                          >
+                            <Pencil size={15} />
+                            <span>Edit playlist</span>
+                          </DropdownMenuItem>
                           <DropdownMenuItem
                             onClick={() => handleToggleVisibility(playlist)}
                             className="gap-2 cursor-pointer"
@@ -223,6 +279,98 @@ const PlaylistsScreen = () => {
           )}
         </div>
       </div>
+
+      {/* Edit Playlist Dialog */}
+      <Dialog
+        open={!!editingPlaylist}
+        onOpenChange={(open) => {
+          if (!open) setEditingPlaylist(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit playlist</DialogTitle>
+            <DialogDescription>
+              Update your playlist name, description, and visibility.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSaveEdit} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-playlist-name">Name</Label>
+              <Input
+                id="edit-playlist-name"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                placeholder="Playlist name"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-playlist-description">Description</Label>
+              <Textarea
+                id="edit-playlist-description"
+                value={editDescription}
+                onChange={(e) => setEditDescription(e.target.value)}
+                placeholder="Playlist description"
+                rows={3}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Visibility</Label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditIsPublic(true)}
+                  className={`flex items-center justify-center gap-1.5 py-2 text-sm rounded-lg border transition-colors ${
+                    editIsPublic
+                      ? "border-[var(--brand,#0ea5e9)] bg-[var(--brand-soft,rgba(14,165,233,0.12))] font-medium"
+                      : "border-border text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <Globe size={15} />
+                  <span>Public</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditIsPublic(false)}
+                  className={`flex items-center justify-center gap-1.5 py-2 text-sm rounded-lg border transition-colors ${
+                    !editIsPublic
+                      ? "border-[var(--brand,#0ea5e9)] bg-[var(--brand-soft,rgba(14,165,233,0.12))] font-medium"
+                      : "border-border text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <Lock size={15} />
+                  <span>Private</span>
+                </button>
+              </div>
+            </div>
+            <DialogFooter className="gap-2 sm:gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setEditingPlaylist(null)}
+                disabled={isUpdating}
+                className="px-4 py-2 text-sm rounded-full"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={isUpdating || !editName.trim() || !editDescription.trim()}
+                className="px-4 py-2 text-sm text-white rounded-full bg-[var(--brand,#0ea5e9)] hover:bg-[var(--brand-hover,#0284c7)]"
+              >
+                {isUpdating ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Loader2 size={14} className="animate-spin" />
+                    Saving...
+                  </span>
+                ) : (
+                  "Save"
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

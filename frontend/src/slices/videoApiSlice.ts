@@ -75,6 +75,20 @@ export const videosApiSlice = apiSlice.injectEndpoints({
         url: `${VIDEOS_URL}/search?query=${query}`,
       }),
     }),
+
+    deleteVideo: builder.mutation({
+      query: (videoId: string) => ({
+        url: `${VIDEOS_URL}/${videoId}`,
+        method: "DELETE",
+      }),
+    }),
+
+    togglePublishStatus: builder.mutation({
+      query: (videoId: string) => ({
+        url: `${VIDEOS_URL}/toggle/publish/${videoId}`,
+        method: "PATCH",
+      }),
+    }),
   }),
 });
 
@@ -86,4 +100,6 @@ export const {
   useUpdateVideoMutation,
   useGetVideosDataByChannelQuery,
   useSearchVideosAndChannelsQuery,
+  useDeleteVideoMutation,
+  useTogglePublishStatusMutation,
 } = videosApiSlice;

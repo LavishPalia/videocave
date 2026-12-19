@@ -12,6 +12,8 @@ import React, { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import NewPlaylist from "../NewPlaylist";
 import { useAppSelector } from "@/app/hooks";
+import { useToggleWatchLaterMutation } from "@/slices/usersApiSlice";
+import { toast } from "react-toastify";
 
 interface VideoOptionsMenuProps {
   videoId: string;
@@ -29,9 +31,35 @@ const VideoOptionsMenu = ({
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [showSignInPrompt, setShowSignInPrompt] = useState(false);
   const { isLoggedIn } = useAppSelector((state) => state.auth);
+  const [toggleWatchLater] = useToggleWatchLaterMutation();
   const navigate = useNavigate();
   const location = useLocation();
   const redirectPath = encodeURIComponent(location.pathname + location.search);
+
+  const handleWatchLaterClick = async () => {
+    if (!isLoggedIn) {
+      setShowSignInPrompt(true);
+      return;
+    }
+    try {
+      const response = await toggleWatchLater(videoId).unwrap();
+      toast.success(response?.message || "Watch Later updated");
+      setDropdownOpen(false);
+    } catch (_err) {
+      toast.error("Failed to update Watch Later");
+    }
+  };
+
+  const handleShareClick = async () => {
+    const shareUrl = `${window.location.origin}/watch?v=${videoId}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast.success("Link copied to clipboard");
+    } catch (_err) {
+      toast.info(shareUrl);
+    }
+    setDropdownOpen(false);
+  };
 
   const [dialogState, setDialogState] = useState<"none" | "create" | "new">(
     "none"
@@ -89,13 +117,7 @@ const VideoOptionsMenu = ({
             <DropdownMenuGroup className="space-y-2">
               <div
                 className="flex items-center justify-start gap-2 p-1 rounded-md cursor-pointer hover:bg-secondary-marginal-dark"
-                onClick={() => {
-                  if (!isLoggedIn) {
-                    setShowSignInPrompt(true);
-                    return;
-                  }
-                  setDropdownOpen(false);
-                }}
+                onClick={handleWatchLaterClick}
               >
                 <Clock size={20} />
                 <span className="text-[16px]">Save to Watch Later</span>
@@ -123,7 +145,7 @@ const VideoOptionsMenu = ({
               )}
               <div
                 className="flex items-center justify-start gap-2 p-1 rounded-md cursor-pointer hover:bg-secondary-marginal-dark"
-                onClick={() => setDropdownOpen(false)}
+                onClick={handleShareClick}
               >
                 <RiShareForwardLine size={20} />
                 <span className="text-[16px]">Share</span>

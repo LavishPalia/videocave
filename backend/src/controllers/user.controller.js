@@ -958,6 +958,59 @@ const clearWatchHistory = asyncHandler(async (req, res, next) => {
     );
 });
 
+const getWatchLater = asyncHandler(async (req, res, next) => {
+  const user = await User.findById(req.user._id).populate({
+    path: "watchLater",
+    select: "title thumbnail duration views description createdAt owner",
+    populate: {
+      path: "owner",
+      select: "fullName userName avatar",
+    },
+  });
+
+  if (!user) {
+    return next(new ApiError(404, "User not found"));
+  }
+
+  const videos = (user.watchLater || []).filter(Boolean).reverse();
+
+  res
+    .status(200)
+    .json(new ApiResponse(200, videos, "Watch Later fetched successfully"));
+});
+
+const toggleWatchLater = asyncHandler(async (req, res, next) => {
+  const { videoId } = req.params;
+
+  if (!videoId || !isValidObjectId(videoId)) {
+    return next(new ApiError(400, "Invalid video ID"));
+  }
+
+  const user = await User.findById(req.user._id);
+  if (!user) {
+    return next(new ApiError(404, "User not found"));
+  }
+
+  const watchLaterList = user.watchLater || [];
+  const exists = watchLaterList.some((id) => id.toString() === videoId);
+
+  if (exists) {
+    user.watchLater = watchLaterList.filter((id) => id.toString() !== videoId);
+  } else {
+    user.watchLater.push(videoId);
+  }
+
+  await user.save({ validateBeforeSave: false });
+
+  res.status(200).json(
+    new ApiResponse(
+      200,
+      { added: !exists, watchLater: user.watchLater },
+      exists ? "Removed from Watch Later" : "Saved to Watch Later"
+    )
+  );
+});
+
 export {
   registerUser,
   loginUser,
@@ -972,6 +1025,8 @@ export {
   getWatchHistory,
   deleteVideoFromWatchHistory,
   clearWatchHistory,
+  getWatchLater,
+  toggleWatchLater,
   forgotPassword,
   resetPassword,
   verifyEmail,

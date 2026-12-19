@@ -140,6 +140,39 @@ const VideoPlayerScreen = () => {
     }
   };
 
+  const handleShare = async () => {
+    const shareUrl = window.location.href;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast.success("Link copied to clipboard");
+    } catch (_err) {
+      toast.info(shareUrl);
+    }
+  };
+
+  const handleDownload = async () => {
+    const fileUrl = video?.data?.videoFile;
+    if (!fileUrl) return;
+    const safeTitle = (video?.data?.title || "videocave-video")
+      .replace(/[^a-z0-9-_ ]/gi, "")
+      .trim();
+    try {
+      toast.info("Starting download...");
+      const response = await fetch(fileUrl);
+      const blob = await response.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = blobUrl;
+      anchor.download = `${safeTitle || "video"}.mp4`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(blobUrl);
+    } catch (_err) {
+      window.open(fileUrl, "_blank", "noopener,noreferrer");
+    }
+  };
+
   return (
     <div className="flex flex-col max-h-screen">
       <PageHeader />
@@ -292,6 +325,7 @@ const VideoPlayerScreen = () => {
 
                     <Button
                       variant="ghost"
+                      onClick={handleShare}
                       className="flex items-center justify-center h-9 gap-1.5 px-3.5 text-sm font-medium rounded-full bg-muted/90 dark:bg-zinc-800/90 hover:bg-black/10 dark:hover:bg-white/10"
                     >
                       <RiShareForwardLine size={18} />
@@ -299,6 +333,7 @@ const VideoPlayerScreen = () => {
                     </Button>
                     <Button
                       variant="ghost"
+                      onClick={handleDownload}
                       className="flex items-center justify-center h-9 gap-1.5 px-3.5 text-sm font-medium rounded-full bg-muted/90 dark:bg-zinc-800/90 hover:bg-black/10 dark:hover:bg-white/10"
                     >
                       <HiDownload size={18} />

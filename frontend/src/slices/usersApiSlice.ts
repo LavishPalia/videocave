@@ -147,6 +147,20 @@ export const usersApiSlice = apiSlice.injectEndpoints({
         body: data,
       }),
     }),
+
+    // Watch Later
+    getWatchLater: builder.query({
+      query: () => ({
+        url: `${USERS_URL}/watch-later`,
+      }),
+    }),
+
+    toggleWatchLater: builder.mutation({
+      query: (videoId: string) => ({
+        url: `${USERS_URL}/watch-later/${videoId}`,
+        method: "PATCH",
+      }),
+    }),
   }),
 });
 
@@ -164,4 +178,6 @@ export const {
   useUpdateUserAvatarMutation,
   useUpdateUserCoverImageMutation,
   useChangePasswordMutation,
+  useGetWatchLaterQuery,
+  useToggleWatchLaterMutation,
 } = usersApiSlice;

@@ -1,6 +1,7 @@
 import { useNavigate, useSearchParams } from "react-router-dom";
 // import WatchLaterScreen from "../screens/WatchLaterScreen";
 import LikedVideosScreen from "../screens/LikedVideosScreen";
+import WatchLaterScreen from "../screens/WatchLaterScreen";
 import SinglePlayListScreen from "./SinglePlayListScreen";
 import { useEffect } from "react";
 import { ListVideo } from "lucide-react";
@@ -46,7 +47,7 @@ const PlayListScreen = () => {
 
   switch (listType) {
     case "WL":
-      return <p>Stay tuned for Watch Later feature</p>;
+      return <WatchLaterScreen />;
     case "LL":
       return <LikedVideosScreen />;
     default:

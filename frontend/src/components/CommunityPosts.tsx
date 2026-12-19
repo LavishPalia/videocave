@@ -10,6 +10,7 @@ import {
   Plus,
   ThumbsUp,
   Trash2,
+  Video as VideoIcon,
   X,
 } from "lucide-react";
 import { toast } from "react-toastify";
@@ -23,6 +24,9 @@ import {
   useVotePollMutation,
 } from "@/slices/tweetsApiSlice";
 import { useToggleTweetLikeMutation } from "@/slices/likesApiSlice";
+import { useGetPublishedVideosByChannelQuery } from "@/slices/videoApiSlice";
+import { formatDuration } from "@/utils/formatDuration";
+import { VIEW_FORMATTER } from "@/components/VideoGridItems";
 import { formatTimeAgo } from "@/utils/formatTimeAgo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -50,11 +54,21 @@ interface PollOption {
   isVoted: boolean;
 }
 
+interface SharedVideo {
+  _id: string;
+  title: string;
+  thumbnail: string;
+  duration: number;
+  views: number;
+  createdAt: string;
+}
+
 interface CommunityPost {
   _id: string;
-  type?: "text" | "poll";
+  type?: "text" | "poll" | "video";
   content: string;
   image?: string;
+  videoDetails?: SharedVideo;
   pollOptions?: PollOption[];
   totalVotes?: number;
   hasVoted?: boolean;
@@ -91,12 +105,19 @@ const CommunityPosts = ({ channelId, isOwner }: CommunityPostsProps) => {
   const [toggleTweetLike] = useToggleTweetLikeMutation();
 
   // Composer state
-  const [postType, setPostType] = useState<"text" | "poll">("text");
+  const [postType, setPostType] = useState<"text" | "poll" | "video">("text");
   const [content, setContent] = useState("");
   const [pollOptions, setPollOptions] = useState<string[]>(["", ""]);
+  const [selectedVideoId, setSelectedVideoId] = useState<string>("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const { data: channelVideosData } = useGetPublishedVideosByChannelQuery(
+    { userId: channelId, sortBy: "latest" },
+    { skip: !isOwner || !isLoggedIn || !channelId }
+  );
+  const channelVideos: SharedVideo[] = channelVideosData?.data || [];
 
   // Edit / Delete state
   const [editingPostId, setEditingPostId] = useState<string | null>(null);
@@ -145,7 +166,9 @@ const CommunityPosts = ({ channelId, isOwner }: CommunityPostsProps) => {
   const validPollOptions = pollOptions.map((o) => o.trim()).filter(Boolean);
   const canSubmit =
     content.trim().length > 0 &&
-    (postType === "text" || validPollOptions.length >= 2);
+    (postType === "text" ||
+      (postType === "poll" && validPollOptions.length >= 2) ||
+      (postType === "video" && !!selectedVideoId));
 
   const handleCreatePost = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -157,12 +180,20 @@ const CommunityPosts = ({ channelId, isOwner }: CommunityPostsProps) => {
         content: content.trim(),
         image: postType === "text" ? imageFile : null,
         pollOptions: postType === "poll" ? validPollOptions : undefined,
+        videoId: postType === "video" ? selectedVideoId : undefined,
       }).unwrap();
       setContent("");
       setPollOptions(["", ""]);
+      setSelectedVideoId("");
       clearImage();
       setPostType("text");
-      toast.success(postType === "poll" ? "Poll published" : "Post published");
+      toast.success(
+        postType === "poll"
+          ? "Poll published"
+          : postType === "video"
+          ? "Video post published"
+          : "Post published"
+      );
       refetch();
     } catch (err: any) {
       toast.error(err?.data?.error || "Failed to publish post");
@@ -260,6 +291,21 @@ const CommunityPosts = ({ channelId, isOwner }: CommunityPostsProps) => {
                   <BarChart3 size={13} />
                   <span>Poll</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPostType("video");
+                    clearImage();
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-full transition-colors ${
+                    postType === "video"
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <VideoIcon size={13} />
+                  <span>Video</span>
+                </button>
               </div>
 
               <Textarea
@@ -268,11 +314,37 @@ const CommunityPosts = ({ channelId, isOwner }: CommunityPostsProps) => {
                 placeholder={
                   postType === "poll"
                     ? "Ask your audience a question..."
+                    : postType === "video"
+                    ? "Say something about this video..."
                     : "Share an update or thought with your audience..."
                 }
                 rows={3}
                 className="resize-none border-border bg-background focus-visible:ring-sky-500/30 focus-visible:border-sky-500"
               />
+
+              {/* Video Picker (Video post only) */}
+              {postType === "video" && (
+                <div className="space-y-1.5">
+                  {channelVideos.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">
+                      Publish a video first to share it in your community tab.
+                    </p>
+                  ) : (
+                    <select
+                      value={selectedVideoId}
+                      onChange={(e) => setSelectedVideoId(e.target.value)}
+                      className="w-full h-10 px-3 text-sm border rounded-lg border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--brand,#0ea5e9)]/30"
+                    >
+                      <option value="">Select a video to share...</option>
+                      {channelVideos.map((v) => (
+                        <option key={v._id} value={v._id}>
+                          {v.title}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+              )}
 
               {/* Poll Options Composer */}
               {postType === "poll" && (
@@ -358,7 +430,9 @@ const CommunityPosts = ({ channelId, isOwner }: CommunityPostsProps) => {
                   </>
                 ) : (
                   <span className="text-xs text-muted-foreground">
-                    2–5 options
+                    {postType === "poll"
+                      ? "2–5 options"
+                      : "Share a published video"}
                   </span>
                 )}
 
@@ -606,6 +680,36 @@ const CommunityPosts = ({ channelId, isOwner }: CommunityPostsProps) => {
                       className="object-cover w-full mt-3 border max-h-96 rounded-xl border-border"
                       loading="lazy"
                     />
+                  )}
+
+                  {/* Embedded Shared Video Card */}
+                  {post.type === "video" && post.videoDetails && (
+                    <a
+                      href={`/watch?v=${post.videoDetails._id}`}
+                      className="flex flex-col gap-3 p-3 mt-3 transition-colors border rounded-xl border-border bg-muted/40 sm:flex-row hover:bg-muted/70"
+                    >
+                      <div className="relative w-full sm:w-44 aspect-video shrink-0 overflow-hidden rounded-lg bg-muted">
+                        <img
+                          src={post.videoDetails.thumbnail}
+                          alt={post.videoDetails.title}
+                          className="object-cover w-full h-full"
+                          loading="lazy"
+                        />
+                        <span className="absolute bottom-1 right-1 px-1.5 py-0.5 text-[11px] font-medium text-white rounded bg-black/80">
+                          {formatDuration(post.videoDetails.duration)}
+                        </span>
+                      </div>
+                      <div className="flex flex-col justify-center min-w-0">
+                        <p className="text-sm font-semibold line-clamp-2">
+                          {post.videoDetails.title}
+                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {VIEW_FORMATTER.format(post.videoDetails.views)} views
+                          •{" "}
+                          {formatTimeAgo(new Date(post.videoDetails.createdAt))}
+                        </p>
+                      </div>
+                    </a>
                   )}
 
                   <div className="flex items-center gap-2 mt-3">

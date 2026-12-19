@@ -15,11 +15,13 @@ export const tweetsApiSlice = apiSlice.injectEndpoints({
         image,
         type = "text",
         pollOptions,
+        videoId,
       }: {
         content: string;
         image?: File | null;
-        type?: "text" | "poll";
+        type?: "text" | "poll" | "video";
         pollOptions?: string[];
+        videoId?: string;
       }) => {
         const formData = new FormData();
         formData.append("type", type);
@@ -29,6 +31,9 @@ export const tweetsApiSlice = apiSlice.injectEndpoints({
         }
         if (type === "poll" && pollOptions) {
           formData.append("pollOptions", JSON.stringify(pollOptions));
+        }
+        if (type === "video" && videoId) {
+          formData.append("videoId", videoId);
         }
         return {
           url: TWEETS_URL,
