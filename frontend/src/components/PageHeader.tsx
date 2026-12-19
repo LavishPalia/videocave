@@ -1,5 +1,4 @@
 import { ArrowLeft, Bell, Menu, Mic, Search } from "lucide-react";
-import Logo from "../assets/Logo.png";
 import Button from "../components/Button";
 import { useState } from "react";
 import { ModeToggle } from "./mode-toggle";
@@ -8,6 +7,13 @@ import { useAppSelector } from "@/app/hooks";
 import { useSidebarContext } from "@/contexts/SidebarContext";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import StepwiseUpload from "./upload/StepwiseUpload";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface PageHeaderProps {
   onSearch?: (newQuery: string) => void;
@@ -98,9 +104,20 @@ const PageHeader = ({ onSearch }: PageHeaderProps) => {
 
         <ModeToggle />
 
-        <Button size="icon" variant="ghost">
-          <Bell size={20} />
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="icon" variant="ghost" aria-label="Notifications">
+              <Bell size={20} />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-64">
+            <DropdownMenuLabel>Notifications</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <div className="px-2 py-4 text-sm text-center text-muted-foreground">
+              No new notifications
+            </div>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <UserDropdownMenu user={user} />
       </div>
     </div>
@@ -127,13 +144,13 @@ export function PageHeaderFirstSection({
       <Button variant="ghost" size="icon" onClick={toggle}>
         <Menu size={20} />
       </Button>
-      <Link to="/">
-        <img
-          src={Logo}
-          className="h-4 sm:h-6"
-          alt="VideoCave Logo"
-          loading="lazy"
-        />
+      <Link to="/" className="flex items-center gap-1.5 select-none">
+        <span className="inline-flex items-center justify-center px-1.5 py-0.5 text-xs sm:text-sm font-extrabold tracking-tight text-white bg-sky-500 rounded-md leading-none">
+          WT
+        </span>
+        <span className="text-base sm:text-xl font-bold tracking-tight text-foreground leading-none">
+          WebTube
+        </span>
       </Link>
     </div>
   );

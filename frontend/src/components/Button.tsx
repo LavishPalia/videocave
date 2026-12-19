@@ -1,5 +1,5 @@
 import { VariantProps, cva } from "class-variance-authority";
-import { ComponentProps } from "react";
+import { ComponentProps, forwardRef } from "react";
 import { twMerge } from "tailwind-merge";
 
 export const buttonStyles = cva(["transition-colors"], {
@@ -39,13 +39,18 @@ export const buttonStyles = cva(["transition-colors"], {
 
 type ButtonProps = VariantProps<typeof buttonStyles> & ComponentProps<"button">;
 
-const Button = ({ variant, size, className, ...props }: ButtonProps) => {
-  return (
-    <button
-      {...props}
-      className={twMerge(buttonStyles({ variant, size }), className)}
-    />
-  );
-};
+const Button = forwardRef<HTMLButtonElement, ButtonProps>(
+  ({ variant, size, className, ...props }, ref) => {
+    return (
+      <button
+        ref={ref}
+        {...props}
+        className={twMerge(buttonStyles({ variant, size }), className)}
+      />
+    );
+  }
+);
+
+Button.displayName = "Button";
 
 export default Button;

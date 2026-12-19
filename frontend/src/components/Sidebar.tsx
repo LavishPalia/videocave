@@ -60,7 +60,7 @@ const Sidebar = () => {
   return (
     <>
       <aside
-        className={`sticky top-0 flex flex-col pb-4 ml-1 overflow-y-auto ${
+        className={`sticky top-0 flex flex-col w-[84px] shrink-0 pb-4 ml-1 overflow-y-auto overflow-x-hidden ${
           isLargeOpen ? "lg:hidden" : "lg:flex"
         } scrollbar-hidden`}
       >
@@ -103,11 +103,11 @@ const Sidebar = () => {
         />
       )}
       <aside
-        className={`absolute top-0 flex-col w-56 gap-2 px-4 pb-4 overflow-y-auto lg:sticky scrollbar-hidden ${
+        className={`fixed top-0 left-0 bottom-0 flex-col w-56 gap-2 px-4 pb-4 overflow-y-auto lg:sticky lg:inset-auto scrollbar-hidden ${
           isLargeOpen ? "lg:flex" : "lg:hidden"
-        } ${isSmallOpen ? "flex z-[999] bg-black max-h-screen" : "hidden"}`}
+        } ${isSmallOpen ? "flex z-[999] bg-background max-h-screen shadow-xl" : "hidden"}`}
       >
-        <div className="sticky top-0 p-2 px-2 pb-4 bg-black lg:hidden">
+        <div className="sticky top-0 p-2 px-2 pb-4 bg-background lg:hidden">
           <PageHeaderFirstSection />
         </div>
         <LargeSidebarSection>
@@ -247,7 +247,9 @@ const SmallSiderbarItem = ({
       )}
     >
       <Icon className="size-4 sm:size-6" />
-      <div className="text-[10px]">{title}</div>
+      <div className="text-[10px] text-center leading-tight whitespace-nowrap">
+        {title}
+      </div>
     </a>
   );
 };

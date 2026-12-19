@@ -17,9 +17,9 @@ export const videosApiSlice = apiSlice.injectEndpoints({
       }),
     }),
 
-    // request to backend to get a single video
+    // request to backend to get published videos for a channel
     getPublishedVideosByChannel: builder.query({
-      query: ({ userId, sortBy, sortType }) => ({
+      query: ({ userId, sortBy = "latest", sortType = "desc" }) => ({
         url: `${VIDEOS_URL}/u/${userId}/published?sortBy=${sortBy}&sortType=${sortType}`,
       }),
     }),

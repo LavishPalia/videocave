@@ -145,52 +145,50 @@ const SearchScreen = () => {
     videos.map((video: IVideo) => (
       <div
         key={video._id}
-        className="flex gap-4 p-4 rounded shadow-sm hover:shadow-md"
+        className="flex flex-col gap-4 p-4 rounded shadow-sm sm:flex-row hover:shadow-md min-w-0"
       >
         <a
           href={`/watch?v=${video._id}`}
-          className="relative block w-[500px] aspect-video shrink-0"
+          className="relative block w-full sm:w-[320px] lg:w-[400px] aspect-video shrink-0"
         >
           <img
             src={video.thumbnail}
+            alt={video.title}
             className="block w-full h-full object-cover transition-[border-radius] duration-200 rounded-xl"
             loading="lazy"
           />
-          <div className="absolute right-6 bottom-1 md:bottom-2 md:right-2 bg-secondary-marginal-dark bg-opacity-90 text-white font-semibold text-[6px] md:text-sm px-1 py-0.5 rounded">
+          <div className="absolute bottom-2 right-2 bg-secondary-marginal-dark bg-opacity-90 text-white font-semibold text-xs md:text-sm px-1.5 py-0.5 rounded">
             {formatDuration(video.duration)}
           </div>
         </a>
 
-        <div className="flex flex-col gap-1 w-[350px] md:w-[500px]">
+        <div className="flex flex-col flex-1 min-w-0 gap-1">
           <a
             href={`/watch?v=${video._id}`}
-            className="text-sm md:text-xl line-clamp-2"
+            className="text-base font-medium break-words md:text-xl line-clamp-2"
           >
             {video.title}
           </a>
 
-          <div className="flex text-sm">
-            <div className="text-secondary-marginal-text">
-              {VIEW_FORMATTER.format(video.views)} Views &nbsp;
-            </div>
-            <p className="text-secondary-marginal-text">
-              •&nbsp; {formatTimeAgo(new Date(video.createdAt))}
-            </p>
+          <div className="flex flex-wrap text-sm text-secondary-marginal-text">
+            <span>{VIEW_FORMATTER.format(video.views)} Views</span>
+            <span className="mx-1">•</span>
+            <span>{formatTimeAgo(new Date(video.createdAt))}</span>
           </div>
 
           <a
-            href={`/user/${video.owner.userName || channel.userName}`}
-            className="flex items-center gap-2 text-secondary-marginal-text"
+            href={`/user/${video.owner?.userName || channel.userName}`}
+            className="flex items-center gap-2 mt-1 text-secondary-marginal-text"
           >
             <img
-              src={video.owner.avatar || channel.avatar}
-              alt={video.owner.fullName || channel.fullName}
-              className="object-cover object-center rounded-full size-8"
+              src={video.owner?.avatar || channel.avatar}
+              alt={video.owner?.fullName || channel.fullName}
+              className="object-cover object-center rounded-full size-7 shrink-0"
             />
-            <p>{video.owner.fullName || channel.fullName}</p>
-            <FaCircleCheck className="size-2 md:size-3" />
+            <p className="truncate">{video.owner?.fullName || channel.fullName}</p>
+            <FaCircleCheck className="size-3 shrink-0" />
           </a>
-          <div className="line-clamp-2 mt-4 text-secondary-marginal-text text-[8px] md:text-sm w-[150px] md:w-[500px]">
+          <div className="mt-2 text-xs break-words line-clamp-2 md:text-sm text-secondary-marginal-text">
             {video.description}
           </div>
         </div>
@@ -201,52 +199,50 @@ const SearchScreen = () => {
     videos.map((video: IVideo) => (
       <div
         key={video._id}
-        className="flex gap-4 p-4 rounded shadow-sm hover:shadow-md"
+        className="flex flex-col gap-4 p-4 rounded shadow-sm sm:flex-row hover:shadow-md min-w-0"
       >
         <a
           href={`/watch?v=${video._id}`}
-          className="relative block w-[500px] aspect-video shrink-0"
+          className="relative block w-full sm:w-[320px] lg:w-[400px] aspect-video shrink-0"
         >
           <img
             src={video.thumbnail}
+            alt={video.title}
             className="block w-full h-full object-cover transition-[border-radius] duration-200 rounded-xl"
             loading="lazy"
           />
-          <div className="absolute right-6 bottom-1 md:bottom-2 md:right-2 bg-secondary-marginal-dark bg-opacity-90 text-white font-semibold text-[6px] md:text-sm px-1 py-0.5 rounded">
+          <div className="absolute bottom-2 right-2 bg-secondary-marginal-dark bg-opacity-90 text-white font-semibold text-xs md:text-sm px-1.5 py-0.5 rounded">
             {formatDuration(video.duration)}
           </div>
         </a>
 
-        <div className="flex flex-col gap-1 w-[350px] md:w-[500px]">
+        <div className="flex flex-col flex-1 min-w-0 gap-1">
           <a
             href={`/watch?v=${video._id}`}
-            className="text-sm md:text-xl line-clamp-2"
+            className="text-base font-medium break-words md:text-xl line-clamp-2"
           >
             {video.title}
           </a>
 
-          <div className="flex text-sm">
-            <div className="text-secondary-marginal-text">
-              {VIEW_FORMATTER.format(video.views)} Views &nbsp;
-            </div>
-            <p className="text-secondary-marginal-text">
-              •&nbsp; {formatTimeAgo(new Date(video.createdAt))}
-            </p>
+          <div className="flex flex-wrap text-sm text-secondary-marginal-text">
+            <span>{VIEW_FORMATTER.format(video.views)} Views</span>
+            <span className="mx-1">•</span>
+            <span>{formatTimeAgo(new Date(video.createdAt))}</span>
           </div>
 
           <a
-            href={`/user/${video.owner.userName}`}
-            className="flex items-center gap-2 text-secondary-marginal-text"
+            href={`/user/${video.owner?.userName}`}
+            className="flex items-center gap-2 mt-1 text-secondary-marginal-text"
           >
             <img
-              src={video.owner.avatar}
-              alt={video.owner.fullName}
-              className="object-cover object-center rounded-full size-8"
+              src={video.owner?.avatar}
+              alt={video.owner?.fullName}
+              className="object-cover object-center rounded-full size-7 shrink-0"
             />
-            <p>{video.owner.fullName}</p>
-            <FaCircleCheck className="size-2 md:size-3" />
+            <p className="truncate">{video.owner?.fullName}</p>
+            <FaCircleCheck className="size-3 shrink-0" />
           </a>
-          <div className="line-clamp-2 mt-4 text-secondary-marginal-text text-[8px] md:text-sm w-[150px] md:w-[500px]">
+          <div className="mt-2 text-xs break-words line-clamp-2 md:text-sm text-secondary-marginal-text">
             {video.description}
           </div>
         </div>
@@ -271,8 +267,8 @@ const SearchScreen = () => {
     }
 
     if (
-      !result.data.channel &&
-      (!result.data.videos || result.data.videos.length === 0)
+      !result?.data?.channel &&
+      (!result?.data?.videos || result.data.videos.length === 0)
     ) {
       return (
         <div className="flex items-center justify-center h-full">
@@ -319,10 +315,10 @@ const SearchScreen = () => {
   return (
     <div className="flex flex-col max-h-screen" key={query}>
       <PageHeader onSearch={handleNewSearch} />
-      <div className="flex flex-grow overflow-hidden">
+      <div className="grid grid-cols-[auto,1fr] flex-grow overflow-auto">
         <Sidebar />
-        <div className="flex flex-col-reverse flex-grow pt-2 overflow-y-auto xl:flex-row">
-          <div className="flex-grow px-4 pb-4 md:px-8">{renderContent()}</div>
+        <div className="min-w-0 px-4 pt-2 pb-4 overflow-x-hidden md:px-8">
+          {renderContent()}
         </div>
       </div>
     </div>

@@ -119,8 +119,8 @@ const CommentsSection = ({ videoId }: { videoId: string }) => {
             />
             <div className="flex flex-col grow">
               <div className="flex gap-4">
-                <p key={comment._id}>@{comment?.userDetails[0]?.userName}</p>
-                <p key={comment._id}>
+                <p>@{comment?.userDetails[0]?.userName}</p>
+                <p>
                   {formatTimeAgo(new Date(comment?.updatedAt))}
                 </p>
                 <div
@@ -134,7 +134,7 @@ const CommentsSection = ({ videoId }: { videoId: string }) => {
                 </div>
               </div>
 
-              <p key={comment._id} className="w-[95%]">
+              <p className="w-[95%]">
                 {comment?.content}
               </p>
 
