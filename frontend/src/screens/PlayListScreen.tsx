@@ -3,10 +3,16 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import LikedVideosScreen from "../screens/LikedVideosScreen";
 import SinglePlayListScreen from "./SinglePlayListScreen";
 import { useEffect } from "react";
+import { ListVideo } from "lucide-react";
+import { useAppSelector } from "@/app/hooks";
+import PageHeader from "@/components/PageHeader";
+import Sidebar from "@/components/Sidebar";
+import AuthGateEmptyState from "@/components/AuthGateEmptyState";
 
 const PlayListScreen = () => {
   const [searchParams] = useSearchParams();
   const listType = searchParams.get("list")!;
+  const { isLoggedIn } = useAppSelector((state) => state.auth);
 
   const navigate = useNavigate();
 
@@ -20,6 +26,22 @@ const PlayListScreen = () => {
 
   if (!listType) {
     return null;
+  }
+
+  if (!isLoggedIn) {
+    return (
+      <div className="flex flex-col max-h-screen">
+        <PageHeader />
+        <div className="grid grid-cols-[auto,1fr] flex-grow overflow-auto">
+          <Sidebar />
+          <AuthGateEmptyState
+            icon={<ListVideo size={88} strokeWidth={1.25} />}
+            title="Enjoy your favorite videos"
+            description="Sign in to access videos that you've liked or saved."
+          />
+        </div>
+      </div>
+    );
   }
 
   switch (listType) {

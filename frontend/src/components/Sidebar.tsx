@@ -1,6 +1,7 @@
 import {
   ChevronDown,
   ChevronUp,
+  CircleUserRound,
   Clapperboard,
   Clock,
   History,
@@ -9,7 +10,7 @@ import {
 } from "lucide-react";
 
 import { Children, ElementType, ReactNode, useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import Button, { buttonStyles } from "./Button";
 import { twMerge } from "tailwind-merge";
 import { BiLike } from "react-icons/bi";
@@ -32,8 +33,9 @@ const Sidebar = () => {
 
   const currentPath = location.pathname + location.search;
 
-  const { user } = useAppSelector((state) => state.auth);
+  const { user, isLoggedIn } = useAppSelector((state) => state.auth);
   const userId = user?._id;
+  const redirectPath = encodeURIComponent(currentPath);
 
   const dispatch = useAppDispatch();
   const subscriptions = useAppSelector((state) => state.subscriptions);
@@ -41,10 +43,8 @@ const Sidebar = () => {
     (state) => state.subscriptions._persist.rehydrated
   );
 
-  console.log(subscriptions);
-
   const { data: fetchedSubscriptions } = useGetUserSubscriptionsQuery(userId, {
-    skip: rehydrated && Object.keys(subscriptions).length > 1 ? true : false,
+    skip: !isLoggedIn || !userId || (rehydrated && Object.keys(subscriptions).length > 1),
   });
 
   const { isLargeOpen, isSmallOpen, close } = useSidebarContext();
@@ -162,23 +162,38 @@ const Sidebar = () => {
         </LargeSidebarSection>
         <hr />
 
-        <LargeSidebarSection title="Subscriptions" visibleItemCount={3}>
-          {subscriptions &&
-            Object.values(subscriptions).length > 0 &&
-            Object.values(subscriptions)
-              .filter((channel) => typeof channel === "object" && channel._id) // Filter out invalid entries
-              .map((channel: channelDetail) => {
-                return (
-                  <LargeSidebarItem
-                    key={channel._id}
-                    Icon={channel.avatar}
-                    title={channel.fullName}
-                    url={`/user/${channel.userName}`}
-                    isActive={currentPath === `/user/${channel.userName}`}
-                  />
-                );
-              })}
-        </LargeSidebarSection>
+        {isLoggedIn ? (
+          <LargeSidebarSection title="Subscriptions" visibleItemCount={3}>
+            {subscriptions &&
+              Object.values(subscriptions).length > 0 &&
+              Object.values(subscriptions)
+                .filter((channel) => typeof channel === "object" && channel._id) // Filter out invalid entries
+                .map((channel: channelDetail) => {
+                  return (
+                    <LargeSidebarItem
+                      key={channel._id}
+                      Icon={channel.avatar}
+                      title={channel.fullName}
+                      url={`/user/${channel.userName}`}
+                      isActive={currentPath === `/user/${channel.userName}`}
+                    />
+                  );
+                })}
+          </LargeSidebarSection>
+        ) : (
+          <div className="px-4 py-3 text-sm">
+            <p className="text-muted-foreground">
+              Sign in to like videos, comment, and subscribe.
+            </p>
+            <Link
+              to={`/login?redirect=${redirectPath}`}
+              className="inline-flex items-center gap-2 px-3 py-1.5 mt-3 text-sm font-medium border rounded-full text-sky-500 border-border hover:bg-sky-500/10 hover:text-sky-400"
+            >
+              <CircleUserRound size={18} />
+              <span>Sign in</span>
+            </Link>
+          </div>
+        )}
 
         <hr />
 

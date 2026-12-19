@@ -1,4 +1,4 @@
-import { ArrowLeft, Bell, Menu, Mic, Search } from "lucide-react";
+import { ArrowLeft, Bell, CircleUserRound, Menu, Mic, Search } from "lucide-react";
 import Button from "../components/Button";
 import { useState } from "react";
 import { ModeToggle } from "./mode-toggle";
@@ -25,7 +25,8 @@ const PageHeader = ({ onSearch }: PageHeaderProps) => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const { user } = useAppSelector((state) => state.auth);
+  const { user, isLoggedIn } = useAppSelector((state) => state.auth);
+  const redirectPath = encodeURIComponent(location.pathname + location.search);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -98,27 +99,39 @@ const PageHeader = ({ onSearch }: PageHeaderProps) => {
           <Mic size={20} />
         </Button>
 
-        {location.pathname === "/your-videos" && (
+        {isLoggedIn && location.pathname === "/your-videos" && (
           <StepwiseUpload initialStep={1} type="Upload" />
         )}
 
         <ModeToggle />
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button size="icon" variant="ghost" aria-label="Notifications">
-              <Bell size={20} />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-64">
-            <DropdownMenuLabel>Notifications</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <div className="px-2 py-4 text-sm text-center text-muted-foreground">
-              No new notifications
-            </div>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <UserDropdownMenu user={user} />
+        {isLoggedIn ? (
+          <>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="icon" variant="ghost" aria-label="Notifications">
+                  <Bell size={20} />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-64">
+                <DropdownMenuLabel>Notifications</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <div className="px-2 py-4 text-sm text-center text-muted-foreground">
+                  No new notifications
+                </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <UserDropdownMenu user={user} />
+          </>
+        ) : (
+          <Link
+            to={`/login?redirect=${redirectPath}`}
+            className="flex items-center gap-2 px-3 py-1.5 ml-1 text-sm font-medium border rounded-full text-sky-500 border-border hover:bg-sky-500/10 hover:text-sky-400 whitespace-nowrap"
+          >
+            <CircleUserRound size={18} />
+            <span>Sign in</span>
+          </Link>
+        )}
       </div>
     </div>
   );

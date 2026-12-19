@@ -11,12 +11,15 @@ import {
   getVideosDataByChannel,
   searchVideosAndChannels,
 } from "../controllers/video.controller.js";
-import { verifyToken } from "../middlewares/auth.middleware.js";
+import {
+  optionalVerifyToken,
+  verifyToken,
+} from "../middlewares/auth.middleware.js";
 
 const router = express.Router();
 
-router.use(verifyToken);
 router.route("/").post(
+  verifyToken,
   upload.fields([
     {
       name: "videoFile",
@@ -30,19 +33,23 @@ router.route("/").post(
   publishVideo
 );
 
-router.route("/u/:userId/published").get(getPublishedVideosByChannel);
-router.route("/u/:userId/all").get(getVideosDataByChannel);
+router
+  .route("/u/:userId/published")
+  .get(optionalVerifyToken, getPublishedVideosByChannel);
+router.route("/u/:userId/all").get(verifyToken, getVideosDataByChannel);
 
-router.route("/search").get(searchVideosAndChannels);
+router.route("/search").get(optionalVerifyToken, searchVideosAndChannels);
 
 router
   .route("/:videoId")
-  .get(getVideoById)
-  .patch(upload.single("thumbnail"), updateVideo)
-  .delete(deleteVideo);
+  .get(optionalVerifyToken, getVideoById)
+  .patch(verifyToken, upload.single("thumbnail"), updateVideo)
+  .delete(verifyToken, deleteVideo);
 
-router.route("/toggle/publish/:videoId").patch(togglePublishStatus);
+router
+  .route("/toggle/publish/:videoId")
+  .patch(verifyToken, togglePublishStatus);
 
-router.route("/").get(getAllVideos);
+router.route("/").get(optionalVerifyToken, getAllVideos);
 
 export default router;

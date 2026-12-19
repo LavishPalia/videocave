@@ -1,6 +1,9 @@
 import express from "express";
 import { upload } from "../middlewares/multer.middleware.js";
-import { verifyToken } from "../middlewares/auth.middleware.js";
+import {
+  optionalVerifyToken,
+  verifyToken,
+} from "../middlewares/auth.middleware.js";
 import {
   registerUser,
   loginUser,
@@ -181,7 +184,7 @@ router
 
 router.route("/current-user").get(verifyToken, getLoggedInUser);
 router.route("/c/:userName").get(
-  verifyToken,
+  optionalVerifyToken,
   check(
     "userName",
     "Username should not be empty and can only contain letters, numbers, and underscore"

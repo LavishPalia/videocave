@@ -3,6 +3,34 @@ import jwt from "jsonwebtoken";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/ApiError.js";
 
+export const optionalVerifyToken = asyncHandler(async (req, _res, next) => {
+  try {
+    const accessToken =
+      req.cookies?.accessToken ||
+      req.header("Authorization")?.replace("Bearer ", "");
+
+    if (!accessToken) {
+      req.user = null;
+      return next();
+    }
+
+    const decodedUser = jwt.verify(
+      accessToken,
+      process.env.ACCESS_TOKEN_SECRET
+    );
+
+    const user = await User.findById(decodedUser._id).select(
+      "-password -refreshToken"
+    );
+
+    req.user = user || null;
+    next();
+  } catch (_err) {
+    req.user = null;
+    next();
+  }
+});
+
 export const verifyToken = asyncHandler(async (req, _res, next) => {
   try {
     const accessToken =

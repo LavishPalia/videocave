@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import LoginInput from "./LoginInput";
 import { useLoginMutation } from "@/slices/usersApiSlice";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { clearLogoutMessage, setUserCredentials } from "@/slices/authSlice";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/app/hooks";
@@ -25,9 +25,16 @@ const LoginForm = () => {
 
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
   const { isLoggedIn, user, logoutMessage } = useAppSelector(
     (state) => state.auth
   );
+
+  const rawRedirect = new URLSearchParams(location.search).get("redirect");
+  const safeRedirect =
+    rawRedirect && rawRedirect.startsWith("/") && !rawRedirect.startsWith("//")
+      ? rawRedirect
+      : "/";
 
   useEffect(() => {
     if (logoutMessage) {
@@ -46,9 +53,9 @@ const LoginForm = () => {
     } else if (user?.userName.startsWith("user_")) {
       navigate("/update-profile");
     } else {
-      navigate("/");
+      navigate(safeRedirect);
     }
-  }, [isLoggedIn, user, navigate]);
+  }, [isLoggedIn, user, navigate, safeRedirect]);
 
   // 1. Define your form.
   const form = useForm<z.infer<typeof loginFormSchema>>({

@@ -6,8 +6,10 @@ import {
 import { useGetCurrentUserQuery } from "@/slices/usersApiSlice";
 import Button from "@/components/Button";
 import { formatTimeAgo } from "@/utils/formatTimeAgo";
-import { ThumbsDown, ThumbsUp, EllipsisVertical } from "lucide-react";
+import { ThumbsDown, ThumbsUp, EllipsisVertical, CircleUserRound } from "lucide-react";
 import { toast } from "react-toastify";
+import { useAppSelector } from "@/app/hooks";
+import SignInPopover from "@/components/SignInPopover";
 
 const CommentsSection = ({ videoId }: { videoId: string }) => {
   const [enteredComment, setEnteredComment] = useState("");
@@ -19,7 +21,10 @@ const CommentsSection = ({ videoId }: { videoId: string }) => {
     { skip: !videoId }
   );
 
-  const { data: loggedInUser } = useGetCurrentUserQuery(null);
+  const { isLoggedIn } = useAppSelector((state) => state.auth);
+  const { data: loggedInUser } = useGetCurrentUserQuery(null, {
+    skip: !isLoggedIn,
+  });
   const [addComment, { isLoading: isAddingComment }] = useAddCommentMutation();
 
   const handleCommentInput = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -55,20 +60,40 @@ const CommentsSection = ({ videoId }: { videoId: string }) => {
     <div className="pt-4">
       <p className="text-xl">{comments?.data?.count} Comments</p>
       <div className="flex gap-4 pt-8">
-        <img
-          src={loggedInUser?.data?.avatar}
-          alt={loggedInUser?.data?.fullName}
-          className="object-cover object-center rounded-full size-12"
-          loading="lazy"
-        />
-        <input
-          type="text"
-          className="w-full h-5 pb-1 bg-transparent border-b-2 focus:border-b-2 focus:border-gray-100 focus:outline-none"
-          placeholder="Add a comment..."
-          value={enteredComment}
-          onChange={handleCommentInput}
-          onFocus={handleFocus}
-        />
+        {isLoggedIn && loggedInUser?.data?.avatar ? (
+          <img
+            src={loggedInUser.data.avatar}
+            alt={loggedInUser.data.fullName}
+            className="object-cover object-center rounded-full size-12 shrink-0"
+            loading="lazy"
+          />
+        ) : (
+          <div className="flex items-center justify-center rounded-full size-12 bg-muted text-muted-foreground shrink-0">
+            <CircleUserRound size={28} />
+          </div>
+        )}
+        {isLoggedIn ? (
+          <input
+            type="text"
+            className="w-full h-5 pb-1 bg-transparent border-b-2 focus:border-b-2 focus:border-gray-100 focus:outline-none"
+            placeholder="Add a comment..."
+            value={enteredComment}
+            onChange={handleCommentInput}
+            onFocus={handleFocus}
+          />
+        ) : (
+          <SignInPopover
+            title="Want to join the conversation?"
+            description="Sign in to continue"
+          >
+            <button
+              type="button"
+              className="w-full h-8 pb-1 text-sm text-left bg-transparent border-b-2 border-border text-muted-foreground cursor-pointer"
+            >
+              Add a comment...
+            </button>
+          </SignInPopover>
+        )}
       </div>
 
       {isFocused && (
@@ -139,14 +164,44 @@ const CommentsSection = ({ videoId }: { videoId: string }) => {
               </p>
 
               <div className="flex">
-                <Button variant="ghost" size="icon" className="justify-normal">
-                  <ThumbsUp size={16} />
-                </Button>
-                <Button variant="ghost" size="icon" className="justify-normal">
-                  <ThumbsDown size={16} />
-                </Button>
-
-                <button className="pl-4 text-xs">Reply</button>
+                {isLoggedIn ? (
+                  <>
+                    <Button variant="ghost" size="icon" className="justify-normal">
+                      <ThumbsUp size={16} />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="justify-normal">
+                      <ThumbsDown size={16} />
+                    </Button>
+                    <button className="pl-4 text-xs">Reply</button>
+                  </>
+                ) : (
+                  <>
+                    <SignInPopover
+                      title="Want to join the conversation?"
+                      description="Sign in to continue"
+                    >
+                      <Button variant="ghost" size="icon" className="justify-normal">
+                        <ThumbsUp size={16} />
+                      </Button>
+                    </SignInPopover>
+                    <SignInPopover
+                      title="Want to join the conversation?"
+                      description="Sign in to continue"
+                    >
+                      <Button variant="ghost" size="icon" className="justify-normal">
+                        <ThumbsDown size={16} />
+                      </Button>
+                    </SignInPopover>
+                    <SignInPopover
+                      title="Want to join the conversation?"
+                      description="Sign in to continue"
+                    >
+                      <button type="button" className="pl-4 text-xs">
+                        Reply
+                      </button>
+                    </SignInPopover>
+                  </>
+                )}
               </div>
             </div>
           </div>

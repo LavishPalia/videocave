@@ -8,14 +8,19 @@ import {
 import WatchHistory from "@/components/WatchHistory";
 import { FaRegTrashAlt } from "react-icons/fa";
 import { useEffect } from "react";
+import { History as HistoryIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useAppSelector } from "@/app/hooks";
+import AuthGateEmptyState from "@/components/AuthGateEmptyState";
 
 const History = () => {
+  const { isLoggedIn } = useAppSelector((state) => state.auth);
+
   const {
     data: history,
     isLoading,
     refetch: refetchHistory,
-  } = useGetWatchHistoryQuery(null);
+  } = useGetWatchHistoryQuery(null, { skip: !isLoggedIn });
 
   const [deleteVideoFromWatchHistory] =
     useDeleteVideoFromWatchHistoryMutation();
@@ -28,8 +33,26 @@ const History = () => {
   };
 
   useEffect(() => {
-    refetchHistory();
-  }, []);
+    if (isLoggedIn) {
+      refetchHistory();
+    }
+  }, [isLoggedIn]);
+
+  if (!isLoggedIn) {
+    return (
+      <div className="flex flex-col max-h-screen">
+        <PageHeader />
+        <div className="grid grid-cols-[auto,1fr] flex-grow overflow-auto">
+          <Sidebar />
+          <AuthGateEmptyState
+            icon={<HistoryIcon size={88} strokeWidth={1.25} />}
+            title="Keep track of what you watch"
+            description="Watch history isn't viewable when signed out."
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col max-h-screen">

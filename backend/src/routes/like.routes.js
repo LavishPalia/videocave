@@ -1,5 +1,8 @@
 import express from "express";
-import { verifyToken } from "../middlewares/auth.middleware.js";
+import {
+  optionalVerifyToken,
+  verifyToken,
+} from "../middlewares/auth.middleware.js";
 import {
   getLikedVideos,
   getVideoLikeCount,
@@ -10,12 +13,10 @@ import {
 
 const router = express.Router();
 
-router.use(verifyToken);
-
-router.route("/toggle/v/:videoId").post(toggleVideoLike);
-router.route("/toggle/c/:commentId").post(toggleCommentLike);
-router.route("/toggle/t/:tweetId").post(toggleTweetLike);
-router.route("/videos").get(getLikedVideos);
-router.route("/v/:videoId").get(getVideoLikeCount);
+router.route("/toggle/v/:videoId").post(verifyToken, toggleVideoLike);
+router.route("/toggle/c/:commentId").post(verifyToken, toggleCommentLike);
+router.route("/toggle/t/:tweetId").post(verifyToken, toggleTweetLike);
+router.route("/videos").get(verifyToken, getLikedVideos);
+router.route("/v/:videoId").get(optionalVerifyToken, getVideoLikeCount);
 
 export default router;

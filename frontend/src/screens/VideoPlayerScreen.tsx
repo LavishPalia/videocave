@@ -28,7 +28,8 @@ import { useGetPlaylistByIdQuery } from "@/slices/playlistApiSlice";
 import CustomPlaylist from "@/components/CustomPlayList";
 import { useGetCurrentUserQuery } from "@/slices/usersApiSlice";
 import { saveUserSubscriptions } from "@/slices/subscriptionsSlice";
-import { useAppDispatch } from "@/app/hooks";
+import { useAppDispatch, useAppSelector } from "@/app/hooks";
+import SignInPopover from "@/components/SignInPopover";
 
 const VideoPlayerScreen = () => {
   const [videoId, setVideoId] = useState("");
@@ -74,11 +75,14 @@ const VideoPlayerScreen = () => {
     }
   }, [location.search]);
 
+  const { isLoggedIn } = useAppSelector((state) => state.auth);
   const { data: videos } = useGetAllVideosQuery({
     page: 1,
     limit: 50,
   });
-  const { data: loggedInUser } = useGetCurrentUserQuery(null);
+  const { data: loggedInUser } = useGetCurrentUserQuery(null, {
+    skip: !isLoggedIn,
+  });
 
   const [toggleVideoLikes, { isLoading: isTogglingLike }] =
     useToggleVideoLikesMutation();
@@ -106,7 +110,7 @@ const VideoPlayerScreen = () => {
     // isLoading: isPlaylistLoading,
     // error: playlistError,
   } = useGetPlaylistByIdQuery(queryParams.list, {
-    skip: !queryParams.list,
+    skip: !isLoggedIn || !queryParams.list,
   });
 
   const handleToggleLike = async () => {
@@ -194,26 +198,40 @@ const VideoPlayerScreen = () => {
                       </p>
                     </div>
 
-                    {loggedInUser?.data?._id !== video?.data.owner._id && (
-                      <Button
-                        onClick={() =>
-                          handleToggleSubscription(video?.data.owner._id)
-                        }
-                        className={`flex items-center gap-2 px-3 text-sm rounded-3xl w-max self-start flex-shrink-0 ml-2 xl:ml-0 ${
-                          isSubscribed
-                            ? "text-gray-100 dark:bg-gray-700"
-                            : "text-gray-900 dark:bg-gray-200"
-                        }`}
-                        disabled={isTogglingSubscription}
-                      >
-                        {isSubscribed ? (
-                          <BellRing size={20} />
-                        ) : (
-                          <Bell size={20} />
-                        )}
-                        <span>{isSubscribed ? "Subscribed" : "Subscribe"}</span>
-                      </Button>
-                    )}
+                    {(!isLoggedIn ||
+                      loggedInUser?.data?._id !== video?.data.owner._id) &&
+                      (isLoggedIn ? (
+                        <Button
+                          onClick={() =>
+                            handleToggleSubscription(video?.data.owner._id)
+                          }
+                          className={`flex items-center gap-2 px-3 text-sm rounded-3xl w-max self-start flex-shrink-0 ml-2 xl:ml-0 ${
+                            isSubscribed
+                              ? "text-gray-100 dark:bg-gray-700"
+                              : "text-gray-900 dark:bg-gray-200"
+                          }`}
+                          disabled={isTogglingSubscription}
+                        >
+                          {isSubscribed ? (
+                            <BellRing size={20} />
+                          ) : (
+                            <Bell size={20} />
+                          )}
+                          <span>
+                            {isSubscribed ? "Subscribed" : "Subscribe"}
+                          </span>
+                        </Button>
+                      ) : (
+                        <SignInPopover
+                          title="Want to subscribe to this channel?"
+                          description="Sign in to subscribe to this channel."
+                        >
+                          <Button className="flex items-center self-start flex-shrink-0 gap-2 px-3 ml-2 text-sm text-gray-900 rounded-3xl w-max dark:bg-gray-200 xl:ml-0">
+                            <Bell size={20} />
+                            <span>Subscribe</span>
+                          </Button>
+                        </SignInPopover>
+                      ))}
                   </div>
                   {/* <Button variant="dark" className="px-3 rounded-full">
                 Join
@@ -222,28 +240,57 @@ const VideoPlayerScreen = () => {
 
                 <div className="flex flex-wrap items-center justify-start gap-2 full sm:gap-3 lg:flex-nowrap lg:w-1/2 xl:w-1/3 lg:justify-end">
                   <div className="flex items-center bg-[#31302f] rounded-full">
-                    <Button
-                      variant="dark"
-                      className="flex gap-1 items-center bg-[#31302f] rounded-full rounded-r-none px-2 sm:px-3 text-xs sm:text-sm"
-                      onClick={handleToggleLike}
-                      disabled={isTogglingLike}
-                    >
-                      {isLiked ? (
-                        <BiSolidLike size={20} />
-                      ) : (
-                        <BiLike size={20} />
-                      )}
-                      <p>{video?.data?.likes}</p>
-                    </Button>
+                    {isLoggedIn ? (
+                      <Button
+                        variant="dark"
+                        className="flex gap-1 items-center bg-[#31302f] rounded-full rounded-r-none px-2 sm:px-3 text-xs sm:text-sm"
+                        onClick={handleToggleLike}
+                        disabled={isTogglingLike}
+                      >
+                        {isLiked ? (
+                          <BiSolidLike size={20} />
+                        ) : (
+                          <BiLike size={20} />
+                        )}
+                        <p>{video?.data?.likes}</p>
+                      </Button>
+                    ) : (
+                      <SignInPopover
+                        title="Like this video?"
+                        description="Sign in to make your opinion count."
+                      >
+                        <Button
+                          variant="dark"
+                          className="flex gap-1 items-center bg-[#31302f] rounded-full rounded-r-none px-2 sm:px-3 text-xs sm:text-sm"
+                        >
+                          <BiLike size={20} />
+                          <p>{video?.data?.likes}</p>
+                        </Button>
+                      </SignInPopover>
+                    )}
 
                     <div className="border-l border-gray-300 h-5 bg-[#31302f]" />
 
-                    <Button
-                      variant="dark"
-                      className="flex gap-1 items-center bg-[#31302f] rounded-full rounded-l-none px-2 sm:px-3"
-                    >
-                      <BiDislike size={20} />
-                    </Button>
+                    {isLoggedIn ? (
+                      <Button
+                        variant="dark"
+                        className="flex gap-1 items-center bg-[#31302f] rounded-full rounded-l-none px-2 sm:px-3"
+                      >
+                        <BiDislike size={20} />
+                      </Button>
+                    ) : (
+                      <SignInPopover
+                        title="Don't like this video?"
+                        description="Sign in to make your opinion count."
+                      >
+                        <Button
+                          variant="dark"
+                          className="flex gap-1 items-center bg-[#31302f] rounded-full rounded-l-none px-2 sm:px-3"
+                        >
+                          <BiDislike size={20} />
+                        </Button>
+                      </SignInPopover>
+                    )}
                   </div>
 
                   <Button
