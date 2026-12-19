@@ -51,27 +51,23 @@ export function ModeToggle() {
         <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
           Accent color
         </DropdownMenuLabel>
-        <div className="flex items-center justify-between px-2 py-1.5">
-          {ACCENT_OPTIONS.map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => setAccent(opt.id)}
-              title={opt.label}
-              aria-label={`Use ${opt.label} accent color`}
-              style={{ backgroundColor: opt.color }}
-              className={`flex items-center justify-center rounded-full size-6 transition-transform hover:scale-110 ${
-                accent === opt.id
-                  ? "ring-2 ring-offset-2 ring-foreground ring-offset-background"
-                  : ""
-              }`}
-            >
-              {accent === opt.id && (
-                <Check size={12} className="text-white stroke-[3]" />
-              )}
-            </button>
-          ))}
-        </div>
+        {ACCENT_OPTIONS.map((opt) => (
+          <DropdownMenuItem
+            key={opt.id}
+            onClick={() => setAccent(opt.id)}
+            className="flex items-center justify-between cursor-pointer"
+          >
+            <span className="flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                style={{ backgroundColor: opt.color }}
+                className="inline-block rounded-full size-3.5"
+              />
+              <span>{opt.label}</span>
+            </span>
+            {accent === opt.id && <Check size={14} />}
+          </DropdownMenuItem>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   );

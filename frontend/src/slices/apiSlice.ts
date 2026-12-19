@@ -163,6 +163,7 @@ export const apiSlice = createApi({
     "Subscription",
     "Tweet",
     "Video",
+    "WatchLater",
   ],
   endpoints: (_builder) => ({}),
 });

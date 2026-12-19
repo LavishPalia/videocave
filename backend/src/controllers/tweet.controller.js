@@ -30,6 +30,16 @@ const createTweet = asyncHandler(async (req, res, next) => {
     if (!existingVideo) {
       return next(new ApiError(404, "Selected video not found"));
     }
+    if (existingVideo.owner.toString() !== req.user._id.toString()) {
+      return next(
+        new ApiError(403, "You can only share videos from your own channel")
+      );
+    }
+    if (!existingVideo.isPublished) {
+      return next(
+        new ApiError(400, "Only published videos can be shared in posts")
+      );
+    }
     sharedVideoId = existingVideo._id;
   }
 
@@ -133,10 +143,18 @@ const getUserTweets = asyncHandler(async (req, res, next) => {
     {
       $lookup: {
         from: "videos",
-        localField: "video",
-        foreignField: "_id",
-        as: "videoDetails",
+        let: { sharedVideoId: "$video" },
         pipeline: [
+          {
+            $match: {
+              $expr: {
+                $and: [
+                  { $eq: ["$_id", "$$sharedVideoId"] },
+                  { $eq: ["$isPublished", true] },
+                ],
+              },
+            },
+          },
           {
             $project: {
               _id: 1,
@@ -148,6 +166,7 @@ const getUserTweets = asyncHandler(async (req, res, next) => {
             },
           },
         ],
+        as: "videoDetails",
       },
     },
     {

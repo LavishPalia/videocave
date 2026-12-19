@@ -33,6 +33,7 @@ const WatchLaterScreen = () => {
   const {
     data: watchLaterData,
     isLoading,
+    isError,
     refetch,
   } = useGetWatchLaterQuery(null, { skip: !isLoggedIn });
   const [toggleWatchLater] = useToggleWatchLaterMutation();
@@ -41,7 +42,7 @@ const WatchLaterScreen = () => {
 
   const handleRemove = async (videoId: string) => {
     try {
-      await toggleWatchLater(videoId).unwrap();
+      await toggleWatchLater({ videoId, action: "remove" }).unwrap();
       toast.success("Removed from Watch Later");
       refetch();
     } catch (_err) {
@@ -77,7 +78,22 @@ const WatchLaterScreen = () => {
               </div>
             )}
 
-            {!isLoading && videos.length === 0 && (
+            {!isLoading && isError && (
+              <div className="flex flex-col items-center justify-center py-20 text-center">
+                <p className="text-base font-medium text-red-500">
+                  Failed to load Watch Later.
+                </p>
+                <Button
+                  variant="outline"
+                  onClick={() => refetch()}
+                  className="mt-4 rounded-full"
+                >
+                  Retry
+                </Button>
+              </div>
+            )}
+
+            {!isLoading && !isError && videos.length === 0 && (
               <div className="flex flex-col items-center justify-center py-20 text-center text-muted-foreground">
                 <Clock size={48} strokeWidth={1.25} className="mb-3" />
                 <p className="text-lg font-medium text-foreground">

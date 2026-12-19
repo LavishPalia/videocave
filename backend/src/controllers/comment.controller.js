@@ -177,7 +177,7 @@ const addComment = asyncHandler(async (req, res, next) => {
     return next(new ApiError(404, `video with id ${videoId} does not exist`));
   }
 
-  if (!comment || !comment.trim()) {
+  if (typeof comment !== "string" || !comment.trim()) {
     return next(new ApiError(400, "comment cannot be empty"));
   }
 
@@ -187,7 +187,7 @@ const addComment = asyncHandler(async (req, res, next) => {
       return next(new ApiError(400, "invalid parent comment id"));
     }
     const parentDoc = await Comment.findById(parentComment);
-    if (!parentDoc || parentDoc.video.toString() !== videoId.toString()) {
+    if (!parentDoc || parentDoc.video.toString() !== video._id.toString()) {
       return next(new ApiError(404, "parent comment not found"));
     }
     // Keep threads one level deep (YouTube-style)
@@ -225,7 +225,7 @@ const updateComment = asyncHandler(async (req, res, next) => {
     );
   }
 
-  if (!updatedComment || !updatedComment.trim()) {
+  if (typeof updatedComment !== "string" || !updatedComment.trim()) {
     return next(new ApiError(400, "comment body is empty"));
   }
 
@@ -244,6 +244,12 @@ const updateComment = asyncHandler(async (req, res, next) => {
     },
     { new: true }
   );
+
+  if (!updatedCommentDoc) {
+    return next(
+      new ApiError(404, `comment with id ${commentId} does not exist`)
+    );
+  }
 
   res
     .status(200)

@@ -42,8 +42,11 @@ const VideoOptionsMenu = ({
       return;
     }
     try {
-      const response = await toggleWatchLater(videoId).unwrap();
-      toast.success(response?.message || "Watch Later updated");
+      const response = await toggleWatchLater({
+        videoId,
+        action: "add",
+      }).unwrap();
+      toast.success(response?.message || "Saved to Watch Later");
       setDropdownOpen(false);
     } catch (_err) {
       toast.error("Failed to update Watch Later");

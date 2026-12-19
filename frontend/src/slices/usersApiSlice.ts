@@ -153,13 +153,22 @@ export const usersApiSlice = apiSlice.injectEndpoints({
       query: () => ({
         url: `${USERS_URL}/watch-later`,
       }),
+      providesTags: ["WatchLater"],
     }),
 
     toggleWatchLater: builder.mutation({
-      query: (videoId: string) => ({
-        url: `${USERS_URL}/watch-later/${videoId}`,
-        method: "PATCH",
-      }),
+      query: (
+        arg: string | { videoId: string; action?: "add" | "remove" }
+      ) => {
+        const videoId = typeof arg === "string" ? arg : arg.videoId;
+        const action = typeof arg === "string" ? undefined : arg.action;
+        return {
+          url: `${USERS_URL}/watch-later/${videoId}`,
+          method: "PATCH",
+          body: action ? { action } : undefined,
+        };
+      },
+      invalidatesTags: ["WatchLater"],
     }),
   }),
 });

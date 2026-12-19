@@ -159,6 +159,9 @@ const VideoPlayerScreen = () => {
     try {
       toast.info("Starting download...");
       const response = await fetch(fileUrl);
+      if (!response.ok) {
+        throw new Error(`Download failed with status ${response.status}`);
+      }
       const blob = await response.blob();
       const blobUrl = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
@@ -169,7 +172,16 @@ const VideoPlayerScreen = () => {
       anchor.remove();
       URL.revokeObjectURL(blobUrl);
     } catch (_err) {
-      window.open(fileUrl, "_blank", "noopener,noreferrer");
+      toast.error(
+        <a
+          href={fileUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline"
+        >
+          Download failed — click here to open video
+        </a>
+      );
     }
   };
 

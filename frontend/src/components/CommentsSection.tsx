@@ -68,6 +68,9 @@ const CommentsSection = ({ videoId }: { videoId: string }) => {
   const [expandedReplies, setExpandedReplies] = useState<
     Record<string, boolean>
   >({});
+  const [likingCommentIds, setLikingCommentIds] = useState<Set<string>>(
+    new Set()
+  );
 
   const { data: comments, refetch: refetchComments } = useGetVideoCommentsQuery(
     videoId,
@@ -168,11 +171,19 @@ const CommentsSection = ({ videoId }: { videoId: string }) => {
   };
 
   const handleToggleLike = async (commentId: string) => {
+    if (likingCommentIds.has(commentId)) return;
+    setLikingCommentIds((prev) => new Set(prev).add(commentId));
     try {
       await toggleCommentLike(commentId).unwrap();
-      refetchComments();
+      await refetchComments();
     } catch (_error) {
       toast.error("Failed to update comment like");
+    } finally {
+      setLikingCommentIds((prev) => {
+        const next = new Set(prev);
+        next.delete(commentId);
+        return next;
+      });
     }
   };
 
@@ -312,6 +323,9 @@ const CommentsSection = ({ videoId }: { videoId: string }) => {
                 <Button
                   variant="ghost"
                   onClick={() => handleToggleLike(comment._id)}
+                  disabled={likingCommentIds.has(comment._id)}
+                  aria-label={`Like comment (${comment.likesCount || 0})`}
+                  aria-pressed={!!comment.isLiked}
                   className={`inline-flex items-center gap-1.5 h-8 px-2.5 text-xs rounded-full ${
                     comment.isLiked
                       ? "text-[var(--brand,#0ea5e9)]"
@@ -354,6 +368,7 @@ const CommentsSection = ({ videoId }: { videoId: string }) => {
                 >
                   <Button
                     variant="ghost"
+                    aria-label={`Like comment (${comment.likesCount || 0})`}
                     className="inline-flex items-center h-8 gap-1.5 px-2.5 text-xs rounded-full text-muted-foreground hover:text-foreground"
                   >
                     <ThumbsUp size={14} />

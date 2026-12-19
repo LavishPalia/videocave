@@ -47,7 +47,9 @@ interface ChannelVideo {
 const ChannelContent = () => {
   const [activeTab, setActiveTab] = useState("Videos");
   const [videoToDelete, setVideoToDelete] = useState<ChannelVideo | null>(null);
-  const [togglingVideoId, setTogglingVideoId] = useState<string | null>(null);
+  const [togglingVideoIds, setTogglingVideoIds] = useState<Set<string>>(
+    new Set()
+  );
 
   const { user, isLoggedIn } = useAppSelector((state) => state.auth);
   const channelId = user?._id;
@@ -67,17 +69,25 @@ const ChannelContent = () => {
   const noVideosFound = videos?.data?.length === 0;
 
   const handleTogglePublish = async (video: ChannelVideo) => {
-    setTogglingVideoId(video._id);
+    setTogglingVideoIds((prev) => new Set(prev).add(video._id));
     try {
-      await togglePublishStatus(video._id).unwrap();
+      const response = await togglePublishStatus(video._id).unwrap();
+      const updatedPublished =
+        typeof response?.data?.isPublished === "boolean"
+          ? response.data.isPublished
+          : !video.isPublished;
+      await refetch();
       toast.success(
-        video.isPublished ? "Video moved to Draft" : "Video published"
+        updatedPublished ? "Video published" : "Video moved to Draft"
       );
-      refetch();
     } catch (err: any) {
       toast.error(err?.data?.error || "Failed to update visibility");
     } finally {
-      setTogglingVideoId(null);
+      setTogglingVideoIds((prev) => {
+        const next = new Set(prev);
+        next.delete(video._id);
+        return next;
+      });
     }
   };
 
@@ -203,6 +213,7 @@ const ChannelContent = () => {
 
                         <div className="flex items-center gap-1">
                           <StepwiseUpload
+                            key={`${video._id}-${video.isPublished}`}
                             initialStep={2}
                             type="Edit"
                             editData={{
@@ -229,7 +240,7 @@ const ChannelContent = () => {
                     <div className="flex justify-center">
                       <button
                         type="button"
-                        disabled={togglingVideoId === video._id}
+                        disabled={togglingVideoIds.has(video._id)}
                         onClick={() => handleTogglePublish(video)}
                         title="Click to toggle visibility"
                         className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full border transition-colors ${
@@ -238,7 +249,7 @@ const ChannelContent = () => {
                             : "border-border bg-muted text-muted-foreground hover:text-foreground"
                         }`}
                       >
-                        {togglingVideoId === video._id ? (
+                        {togglingVideoIds.has(video._id) ? (
                           <Loader2 size={12} className="animate-spin" />
                         ) : video.isPublished ? (
                           <BiTask size={13} />

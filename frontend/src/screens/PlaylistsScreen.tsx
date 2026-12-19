@@ -284,7 +284,7 @@ const PlaylistsScreen = () => {
       <Dialog
         open={!!editingPlaylist}
         onOpenChange={(open) => {
-          if (!open) setEditingPlaylist(null);
+          if (!open && !isUpdating) setEditingPlaylist(null);
         }}
       >
         <DialogContent className="sm:max-w-md">
@@ -319,6 +319,7 @@ const PlaylistsScreen = () => {
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
+                  aria-pressed={editIsPublic}
                   onClick={() => setEditIsPublic(true)}
                   className={`flex items-center justify-center gap-1.5 py-2 text-sm rounded-lg border transition-colors ${
                     editIsPublic
@@ -331,6 +332,7 @@ const PlaylistsScreen = () => {
                 </button>
                 <button
                   type="button"
+                  aria-pressed={!editIsPublic}
                   onClick={() => setEditIsPublic(false)}
                   className={`flex items-center justify-center gap-1.5 py-2 text-sm rounded-lg border transition-colors ${
                     !editIsPublic

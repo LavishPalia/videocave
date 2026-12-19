@@ -8,6 +8,7 @@ import LoginInput from "./LoginInput";
 import { useLoginMutation } from "@/slices/usersApiSlice";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { clearLogoutMessage, setUserCredentials } from "@/slices/authSlice";
+import { apiSlice } from "@/slices/apiSlice";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/app/hooks";
 import { toast } from "react-toastify";
@@ -69,6 +70,7 @@ const LoginForm = () => {
     try {
       const response = await login({ ...userData }).unwrap();
 
+      dispatch(apiSlice.util.resetApiState());
       dispatch(setUserCredentials(response.data));
 
       toast.success("Logged in successfully");
