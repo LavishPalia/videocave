@@ -38,6 +38,7 @@ const SinglePlayListScreen = ({ listId }: { listId: string }) => {
   const {
     data: playlist,
     isLoading: playlistLoading,
+    isError: playlistError,
     refetch,
   } = useGetPlaylistByIdQuery(listId, {
     skip: !listId,
@@ -88,8 +89,12 @@ const SinglePlayListScreen = ({ listId }: { listId: string }) => {
     }
   };
 
+  // Only a successful response with no videos is "empty"; a failed request
+  // gets its own message below.
   const noVideosFound =
-    !playlistLoading && (playlist?.data?.videos?.length ?? 0) === 0;
+    !playlistLoading &&
+    !playlistError &&
+    (playlist?.data?.videos?.length ?? 0) === 0;
 
   return (
     <section className="flex flex-col max-h-screen">
@@ -101,6 +106,20 @@ const SinglePlayListScreen = ({ listId }: { listId: string }) => {
             <div className="flex flex-col items-center justify-center min-h-screen gap-8">
               <Loader2 size={48} className="animate-spin" />
               <p className="text-4xl">Loading Data...</p>
+            </div>
+          ) : playlistError ? (
+            <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 text-center">
+              <p className="text-2xl">Couldn't load this playlist.</p>
+              <p className="text-muted-foreground">
+                It may have been deleted, or there was a connection problem.
+              </p>
+              <button
+                type="button"
+                onClick={() => refetch()}
+                className="px-4 py-2 text-sm font-medium border rounded-full border-border hover:bg-muted"
+              >
+                Try again
+              </button>
             </div>
           ) : (
             <div className="flex flex-col lg:grid gap-4 md:grid-cols-[360px,_minmax(0,1fr)]">

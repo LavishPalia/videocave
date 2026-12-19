@@ -58,6 +58,15 @@ const HomeScreen = () => {
     }
   }, [isFetching, hasMore]);
 
+  // Scroll events alone can stall pagination: a page that adds no new cards
+  // (all duplicates after newer uploads shift the offsets) or a first page
+  // too short to scroll leaves the user at the bottom with nothing to
+  // trigger the next request. Re-check after each page is merged.
+  useEffect(() => {
+    handleScroll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [videos]);
+
   useEffect(() => {
     const container = contentRef.current;
     if (!container) return;

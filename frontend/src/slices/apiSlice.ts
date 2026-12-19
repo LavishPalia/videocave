@@ -39,6 +39,7 @@ const baseQueryWithReauth: BaseQueryFn<
 
   if (accessToken && checkIfTokenNeedsRefresh(accessToken) && !isRefreshing) {
     isRefreshing = true;
+    const sessionVersion = state.auth.sessionVersion;
 
     console.info("Token nearing expiry, refreshing...");
 
@@ -56,7 +57,12 @@ const baseQueryWithReauth: BaseQueryFn<
       console.info("Token refreshed successfully");
 
       const responseData = refreshResult.data as { data?: any };
-      api.dispatch(setUserCredentials(responseData?.data));
+      // Don't revive a session that was logged out while this refresh was
+      // in flight. (A counter, not isLoggedIn: a new login also sets that.)
+      const current = api.getState() as RootState;
+      if (current.auth.sessionVersion === sessionVersion) {
+        api.dispatch(setUserCredentials(responseData?.data));
+      }
     } else {
       console.error("Token refresh failed");
       api.dispatch(logoutUser("Session expired, please login again")); // Log the user out
