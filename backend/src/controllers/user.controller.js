@@ -656,9 +656,13 @@ const updateUserAvatarImage = asyncHandler(async (req, res, next) => {
     { new: true }
   ).select("-password");
 
-  // remove/delete old image after successfull update of new avatar
-  const imagePublicId = loggedInUser.avatar.split("/").pop().split(".")[0];
-  await deleteFromCloudinary(imagePublicId);
+  // remove/delete old image after successful update of new avatar
+  if (loggedInUser.avatar?.includes("cloudinary")) {
+    const imagePublicId = loggedInUser.avatar.split("/").pop()?.split(".")[0];
+    if (imagePublicId) {
+      await deleteFromCloudinary(imagePublicId);
+    }
+  }
 
   res
     .status(200)
@@ -698,8 +702,15 @@ const updateUserCoverImage = asyncHandler(async (req, res, next) => {
   ).select("-password");
 
   // remove/delete old image after successful update of new cover image
-  const imagePublicId = loggedInUser.coverImage.split("/").pop().split(".")[0];
-  await deleteFromCloudinary(imagePublicId);
+  if (loggedInUser.coverImage?.includes("cloudinary")) {
+    const imagePublicId = loggedInUser.coverImage
+      .split("/")
+      .pop()
+      ?.split(".")[0];
+    if (imagePublicId) {
+      await deleteFromCloudinary(imagePublicId);
+    }
+  }
 
   res
     .status(200)

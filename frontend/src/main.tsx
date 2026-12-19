@@ -25,6 +25,7 @@ import PlaylistsScreen from "./screens/PlaylistsScreen.tsx";
 import UpdateUserProfile from "./components/UpdateUserProfile.tsx";
 import ChannelContent from "./screens/ChannelContent.tsx";
 import SearchScreen from "./screens/SearchScreen.tsx";
+import SettingsScreen from "./screens/SettingsScreen.tsx";
 
 const router = createBrowserRouter([
   {
@@ -99,6 +100,10 @@ const router = createBrowserRouter([
       {
         path: "playlist",
         element: <PlayListScreen />,
+      },
+      {
+        path: "settings",
+        element: <SettingsScreen />,
       },
     ],
   },

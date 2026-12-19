@@ -99,6 +99,54 @@ export const usersApiSlice = apiSlice.injectEndpoints({
         };
       },
     }),
+
+    // update account details (fullName, email)
+    updateAccountDetails: builder.mutation({
+      query: (data: { fullName?: string; email?: string }) => ({
+        url: `${USERS_URL}/update-account`,
+        method: "PATCH",
+        body: data,
+      }),
+    }),
+
+    // update avatar image
+    updateUserAvatar: builder.mutation({
+      query: (file: File) => {
+        const formData = new FormData();
+        formData.append("avatar", file);
+        return {
+          url: `${USERS_URL}/avatar`,
+          method: "PATCH",
+          body: formData,
+        };
+      },
+    }),
+
+    // update cover image
+    updateUserCoverImage: builder.mutation({
+      query: (file: File) => {
+        const formData = new FormData();
+        formData.append("coverImage", file);
+        return {
+          url: `${USERS_URL}/cover-image`,
+          method: "PATCH",
+          body: formData,
+        };
+      },
+    }),
+
+    // change password
+    changePassword: builder.mutation({
+      query: (data: {
+        oldPassword: string;
+        newPassword: string;
+        confirmNewPassword: string;
+      }) => ({
+        url: `${USERS_URL}/change-password`,
+        method: "POST",
+        body: data,
+      }),
+    }),
   }),
 });
 
@@ -112,4 +160,8 @@ export const {
   useResendVerificationEmailMutation,
   useVerifyEmailMutation,
   useUpdateProfileDetailsMutation,
+  useUpdateAccountDetailsMutation,
+  useUpdateUserAvatarMutation,
+  useUpdateUserCoverImageMutation,
+  useChangePasswordMutation,
 } = usersApiSlice;
