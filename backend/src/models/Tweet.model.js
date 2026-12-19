@@ -44,6 +44,12 @@ const tweetSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
+    // Set only when the author edits the post's content. updatedAt can't be
+    // used for this because poll votes also modify the document.
+    editedAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,

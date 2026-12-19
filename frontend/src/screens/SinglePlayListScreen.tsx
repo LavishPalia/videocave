@@ -15,6 +15,7 @@ import {
 import { formatTimeAgo } from "@/utils/formatTimeAgo";
 import VideoOptionsMenu from "@/components/dropdowns/VideoOptionsMenu";
 import { toast } from "react-toastify";
+import { pluralize } from "@/utils/pluralize";
 
 interface IPlayListVideo {
   _id: string;
@@ -22,6 +23,7 @@ interface IPlayListVideo {
   duration: number;
   title: string;
   views: number;
+  createdAt: string;
   updatedAt: string;
   owner: {
     fullName: string;
@@ -125,7 +127,7 @@ const SinglePlayListScreen = ({ listId }: { listId: string }) => {
                   <p className="text-lg lg:text-[16px]">
                     {noVideosFound
                       ? "0 Videos"
-                      : `${playlist?.data?.videos?.length} Videos`}
+                      : `${playlist?.data?.videos?.length} ${pluralize(playlist?.data?.videos?.length, "Video")}`}
                   </p>
                 </div>
 
@@ -194,10 +196,10 @@ const SinglePlayListScreen = ({ listId }: { listId: string }) => {
                             </p>
                             •
                             <div className="text-secondary-marginal-text">
-                              {VIEW_FORMATTER.format(video.views)} Views
+                              {VIEW_FORMATTER.format(video.views)} {pluralize(video.views, "View")}
                             </div>
                             <div className="hidden md:block">
-                              • {formatTimeAgo(new Date(video.updatedAt))}
+                              • {formatTimeAgo(new Date(video.createdAt))}
                             </div>
                           </a>
                         </div>

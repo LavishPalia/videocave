@@ -30,6 +30,7 @@ import { useGetCurrentUserQuery } from "@/slices/usersApiSlice";
 import { saveUserSubscriptions } from "@/slices/subscriptionsSlice";
 import { useAppDispatch, useAppSelector } from "@/app/hooks";
 import SignInPopover from "@/components/SignInPopover";
+import { pluralize } from "@/utils/pluralize";
 
 const VideoPlayerScreen = () => {
   const [videoId, setVideoId] = useState("");
@@ -357,7 +358,7 @@ const VideoPlayerScreen = () => {
                 {/* Clean YouTube-style Description Card */}
                 <div className="p-3.5 my-4 text-sm transition-colors rounded-xl bg-muted/70 dark:bg-zinc-900/85 hover:bg-muted dark:hover:bg-zinc-800/80">
                   <p className="font-semibold text-foreground">
-                    {VIEW_FORMATTER.format(video?.data?.views)} views •{" "}
+                    {VIEW_FORMATTER.format(video?.data?.views)} {pluralize(video?.data?.views, "view")} •{" "}
                     {formatTimeAgo(new Date(video?.data?.createdAt))}
                   </p>
                   <p

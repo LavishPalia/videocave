@@ -11,6 +11,7 @@ import {
   useToggleWatchLaterMutation,
 } from "@/slices/usersApiSlice";
 import { useAppSelector } from "@/app/hooks";
+import { pluralize } from "@/utils/pluralize";
 
 interface WatchLaterVideo {
   _id: string;
@@ -146,7 +147,7 @@ const WatchLaterScreen = () => {
                           <span>•</span>
                         </>
                       )}
-                      <span>{VIEW_FORMATTER.format(video.views)} views</span>
+                      <span>{VIEW_FORMATTER.format(video.views)} {pluralize(video.views, "view")}</span>
                       <span>•</span>
                       <span>{formatTimeAgo(new Date(video.createdAt))}</span>
                     </div>

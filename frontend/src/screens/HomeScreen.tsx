@@ -28,7 +28,15 @@ const HomeScreen = () => {
 
   useEffect(() => {
     if (data?.data?.videos) {
-      setVideos((prevVideos) => [...prevVideos, ...data.data.videos]);
+      // Merge by id: the same page can be delivered again (e.g. a refetch after
+      // logout resets the API cache), which must not duplicate cards.
+      setVideos((prevVideos) => {
+        const incoming: VideoGridItemProps[] = data.data.videos;
+        const incomingById = new Map(incoming.map((v) => [v._id, v]));
+        const updated = prevVideos.map((v) => incomingById.get(v._id) ?? v);
+        const existingIds = new Set(prevVideos.map((v) => v._id));
+        return [...updated, ...incoming.filter((v) => !existingIds.has(v._id))];
+      });
       setHasMore(page < data.data.totalPages);
     } else if (data?.data?.totalPages === 0) {
       setHasMore(false); // No more data available

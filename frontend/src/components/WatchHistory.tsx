@@ -5,6 +5,7 @@ import { VIEW_FORMATTER } from "@/components/VideoGridItems";
 import { FaCircleCheck } from "react-icons/fa6";
 import VideoOptionsMenu from "./dropdowns/VideoOptionsMenu";
 import { Button } from "@/components/ui/button";
+import { pluralize } from "@/utils/pluralize";
 
 interface WatchHistoryProps {
   history: {
@@ -109,7 +110,7 @@ const WatchHistory: React.FC<WatchHistoryProps> = ({
                 <p>{item.owner.fullName}</p>
                 <FaCircleCheck className="size-2 md:size-3" />
                 <div className="text-secondary-marginal-text">
-                  {VIEW_FORMATTER.format(item.views)} Views
+                  {VIEW_FORMATTER.format(item.views)} {pluralize(item.views, "View")}
                 </div>
               </a>
               <div className="line-clamp-2 mt-4 text-secondary-marginal-text text-[8px] md:text-xs w-[150px] md:w-[380px]">

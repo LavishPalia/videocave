@@ -28,6 +28,7 @@ export const videosApiSlice = apiSlice.injectEndpoints({
       query: (userId) => ({
         url: `${VIDEOS_URL}/u/${userId}/all`,
       }),
+      providesTags: ["Video"],
     }),
 
     publishVideo: builder.mutation({
@@ -50,6 +51,7 @@ export const videosApiSlice = apiSlice.injectEndpoints({
           onProgress, // Pass the progress callback
         };
       },
+      invalidatesTags: ["Video"],
     }),
 
     updateVideo: builder.mutation({
@@ -68,11 +70,12 @@ export const videosApiSlice = apiSlice.injectEndpoints({
           body: formData,
         };
       },
+      invalidatesTags: ["Video"],
     }),
 
     searchVideosAndChannels: builder.query({
       query: (query) => ({
-        url: `${VIDEOS_URL}/search?query=${query}`,
+        url: `${VIDEOS_URL}/search?query=${encodeURIComponent(query)}`,
       }),
     }),
 

@@ -11,6 +11,7 @@ import { useGetCurrentUserQuery } from "@/slices/usersApiSlice";
 import { formatDuration } from "@/utils/formatDuration";
 import { EllipsisVertical, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { pluralize } from "@/utils/pluralize";
 
 interface ILikedVideo {
   _id: string;
@@ -107,7 +108,8 @@ const LikedVideosScreen = () => {
                     {loggedInUser?.data?.fullName || "User"}
                   </p>
                   <p className="text-lg lg:text-[16px]">
-                    {likedVideos?.data?.length} Videos
+                    {likedVideos?.data?.length ?? 0}{" "}
+                    {pluralize(likedVideos?.data?.length ?? 0, "Video")}
                   </p>
                 </div>
               </section>
@@ -157,7 +159,7 @@ const LikedVideosScreen = () => {
                       >
                         <p className="font-medium">{video.owner.fullName}</p> •
                         <div className="text-secondary-marginal-text">
-                          {VIEW_FORMATTER.format(video.views)} Views
+                          {VIEW_FORMATTER.format(video.views)} {pluralize(video.views, "View")}
                         </div>
                       </a>
                     </div>

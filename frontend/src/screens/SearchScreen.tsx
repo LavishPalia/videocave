@@ -7,7 +7,6 @@ import { VIEW_FORMATTER } from "@/components/VideoGridItems";
 import { FaCircleCheck } from "react-icons/fa6";
 import { formatTimeAgo } from "@/utils/formatTimeAgo";
 import { Button } from "@/components/ui/button";
-import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Bell, BellRing } from "lucide-react";
 import { useToggleSubscriptionMutation } from "@/slices/subscriptionsApiSlice";
@@ -15,6 +14,7 @@ import { toast } from "react-toastify";
 import { saveUserSubscriptions } from "@/slices/subscriptionsSlice";
 import { useAppDispatch, useAppSelector } from "@/app/hooks";
 import SignInPopover from "@/components/SignInPopover";
+import { pluralize } from "@/utils/pluralize";
 
 interface IVideo {
   _id: string;
@@ -46,12 +46,11 @@ const SearchScreen = () => {
   const dispatch = useAppDispatch();
   const { isLoggedIn } = useAppSelector((state) => state.auth);
 
-  const searchParams = new URLSearchParams(location.search);
-  const initialQuery = searchParams.get("query");
-
-  const [query, setQuery] = useState(initialQuery);
-
-  console.log({ query });
+  // The URL is the single source of truth for the query; RTK Query refetches
+  // automatically when it changes.
+  const query = (
+    new URLSearchParams(location.search).get("query") ?? ""
+  ).trim();
 
   const {
     data: result,
@@ -69,10 +68,8 @@ const SearchScreen = () => {
     try {
       const response = await toggleSubscription(channelId).unwrap();
 
-      console.log(response);
-
       dispatch(saveUserSubscriptions(response.data));
-      refetch();
+      if (query) refetch();
 
       if (response.success) {
         if (response.message === "Subscription removed successfully")
@@ -84,22 +81,9 @@ const SearchScreen = () => {
     }
   };
 
-  console.log(result?.data.channel);
-  console.log(result?.data.videos);
-
-  useEffect(() => {
-    const newQuery = new URLSearchParams(location.search).get("query") || "";
-
-    if (newQuery !== query) {
-      setQuery(newQuery);
-      refetch();
-    }
-  }, [location.search, query, refetch]);
-
   const handleNewSearch = (newQuery: string) => {
     if (newQuery.trim()) {
-      navigate(`/results?query=${encodeURIComponent(newQuery)}`);
-      setQuery(newQuery);
+      navigate(`/results?query=${encodeURIComponent(newQuery.trim())}`);
     }
   };
 
@@ -119,7 +103,7 @@ const SearchScreen = () => {
 
         <div className="flex gap-1 text-[13px] text-secondary-marginal-text">
           <p className="">@{channel.userName} • </p>
-          <p>{channel.subscriberCount} Subscribers</p>
+          <p>{channel.subscriberCount} {pluralize(channel.subscriberCount, "Subscriber")}</p>
         </div>
       </a>
       {/* <p className="text-sm text-gray-600">
@@ -186,7 +170,7 @@ const SearchScreen = () => {
           </a>
 
           <div className="flex flex-wrap text-sm text-secondary-marginal-text">
-            <span>{VIEW_FORMATTER.format(video.views)} Views</span>
+            <span>{VIEW_FORMATTER.format(video.views)} {pluralize(video.views, "View")}</span>
             <span className="mx-1">•</span>
             <span>{formatTimeAgo(new Date(video.createdAt))}</span>
           </div>
@@ -240,7 +224,7 @@ const SearchScreen = () => {
           </a>
 
           <div className="flex flex-wrap text-sm text-secondary-marginal-text">
-            <span>{VIEW_FORMATTER.format(video.views)} Views</span>
+            <span>{VIEW_FORMATTER.format(video.views)} {pluralize(video.views, "View")}</span>
             <span className="mx-1">•</span>
             <span>{formatTimeAgo(new Date(video.createdAt))}</span>
           </div>
@@ -265,6 +249,14 @@ const SearchScreen = () => {
     ));
 
   const renderContent = () => {
+    if (!query) {
+      return (
+        <div className="flex items-center justify-center h-full">
+          <p>Type something in the search box to find videos and channels.</p>
+        </div>
+      );
+    }
+
     if (isLoading) {
       return (
         <div className="flex items-center justify-center h-full">
