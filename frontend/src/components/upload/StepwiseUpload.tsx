@@ -1085,13 +1085,12 @@ const StepwiseUpload = ({
   const handleBack = () => setStep((prev) => prev - 1);
 
   const [open, setOpen] = useState(false);
-  // Closing the dialog resets the wizard so it starts fresh next time.
+  // Every session starts fresh: opening loads the latest editData (it may have
+  // been refetched after a previous save), closing discards unsaved changes.
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen);
-    if (!nextOpen) {
-      setStep(initialStep || 1);
-      setData(type === "Edit" ? editData! : {});
-    }
+    setStep(initialStep || 1);
+    setData(type === "Edit" ? { ...editData } : {});
   };
 
   const handleNavigateToStep = (

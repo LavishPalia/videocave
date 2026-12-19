@@ -23,6 +23,8 @@ export const usersApiSlice = apiSlice.injectEndpoints({
       query: () => ({
         url: `${USERS_URL}/logout`,
         method: "POST",
+        // Skip the proactive token refresh so logout always reaches the server.
+        skipReauth: true,
       }),
     }),
 

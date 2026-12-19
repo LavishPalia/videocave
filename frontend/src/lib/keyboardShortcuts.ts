@@ -96,3 +96,13 @@ export const isModalOpen = () =>
       '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]'
     )
   );
+
+/** Leaves fullscreen (e.g. a fullscreen video) so page UI is visible again. */
+export const exitFullscreen = async () => {
+  if (!document.fullscreenElement) return;
+  try {
+    await document.exitFullscreen();
+  } catch {
+    // Already left fullscreen, or the browser refused; nothing to do.
+  }
+};

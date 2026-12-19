@@ -69,7 +69,7 @@ const LikedVideosScreen = () => {
   return (
     <section className="flex flex-col max-h-screen">
       <PageHeader />
-      <div className="grid grid-cols-[auto,1fr] flex-grow overflow-auto">
+      <div className="grid grid-cols-1 sm:grid-cols-[auto,1fr] flex-grow overflow-auto">
         <Sidebar />
         <div className="px-4 pb-4 overflow-x-hidden md:px-8">
           {likedVideosLoading ? (

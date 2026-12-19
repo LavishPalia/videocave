@@ -10,6 +10,8 @@ import { SHORTCUT_GROUPS } from "@/lib/keyboardShortcuts";
 interface KeyboardShortcutsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Puts focus back where it was; the dialog has no trigger to return to. */
+  onCloseAutoFocus: () => void;
 }
 
 const Kbd = ({ children }: { children: React.ReactNode }) => (
@@ -21,9 +23,16 @@ const Kbd = ({ children }: { children: React.ReactNode }) => (
 const KeyboardShortcutsDialog = ({
   open,
   onOpenChange,
+  onCloseAutoFocus,
 }: KeyboardShortcutsDialogProps) => (
   <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+    <DialogContent
+      className="max-w-2xl max-h-[85vh] overflow-y-auto"
+      onCloseAutoFocus={(event) => {
+        event.preventDefault();
+        onCloseAutoFocus();
+      }}
+    >
       <DialogHeader>
         <DialogTitle>Keyboard shortcuts</DialogTitle>
         <DialogDescription>

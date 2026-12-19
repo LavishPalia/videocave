@@ -137,7 +137,7 @@ const PlaylistsScreen = () => {
     return (
       <div className="flex flex-col h-screen">
         <PageHeader />
-        <div className="grid grid-cols-[auto,1fr] flex-grow overflow-hidden">
+        <div className="grid grid-cols-1 sm:grid-cols-[auto,1fr] flex-grow overflow-hidden">
           <Sidebar />
           <AuthGateEmptyState
             icon={<ListVideo size={88} strokeWidth={1.25} />}
@@ -152,7 +152,7 @@ const PlaylistsScreen = () => {
   return (
     <div className="flex flex-col h-screen">
       <PageHeader />
-      <div className="grid grid-cols-[auto,1fr] flex-grow overflow-hidden">
+      <div className="grid grid-cols-1 sm:grid-cols-[auto,1fr] flex-grow overflow-hidden">
         <Sidebar />
         <div className="px-4 py-4 pb-6 overflow-auto md:px-8">
           {isPlaylistsLoading ? (

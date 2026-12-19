@@ -54,7 +54,7 @@ const WatchLaterScreen = () => {
   return (
     <div className="flex flex-col max-h-screen">
       <PageHeader />
-      <div className="grid grid-cols-[auto,1fr] flex-grow overflow-auto">
+      <div className="grid grid-cols-1 sm:grid-cols-[auto,1fr] flex-grow overflow-auto">
         <Sidebar />
         <main className="px-4 py-6 overflow-x-hidden md:px-8">
           <div className="max-w-5xl mx-auto">

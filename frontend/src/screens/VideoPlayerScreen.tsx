@@ -189,7 +189,7 @@ const VideoPlayerScreen = () => {
   return (
     <div className="flex flex-col max-h-screen">
       <PageHeader />
-      <div className="grid grid-cols-[auto,1fr] xl:grid-cols-[auto,2fr,1fr] gap-4 h-[calc(100vh-64px)]">
+      <div className="grid grid-cols-1 sm:grid-cols-[auto,1fr] xl:grid-cols-[auto,2fr,1fr] gap-4 h-[calc(100vh-64px)]">
         <Sidebar />
         {(!video || !video.data) && !(isVideoLoading || isFetchingVideo) ? (
           <div className="flex flex-col items-center justify-center h-full">

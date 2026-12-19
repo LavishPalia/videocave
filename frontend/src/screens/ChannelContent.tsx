@@ -107,7 +107,7 @@ const ChannelContent = () => {
     return (
       <div className="flex flex-col max-h-screen">
         <PageHeader />
-        <div className="grid grid-cols-[auto,1fr] flex-grow overflow-auto">
+        <div className="grid grid-cols-1 sm:grid-cols-[auto,1fr] flex-grow overflow-auto">
           <Sidebar />
           <AuthGateEmptyState
             icon={<PlaySquare size={88} strokeWidth={1.25} />}
@@ -122,7 +122,7 @@ const ChannelContent = () => {
   return (
     <div className="flex flex-col max-h-screen">
       <PageHeader />
-      <div className="grid grid-cols-[auto,1fr] flex-grow overflow-auto">
+      <div className="grid grid-cols-1 sm:grid-cols-[auto,1fr] flex-grow overflow-auto">
         <Sidebar />
         <div className="px-4 pb-4 overflow-x-hidden md:px-8">
           <div className="px-2 pb-4 overflow-x-hidden md:px-8">

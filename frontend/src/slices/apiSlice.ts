@@ -23,8 +23,16 @@ let isRefreshing = false;
 const baseQueryWithReauth: BaseQueryFn<
   string | FetchArgs,
   unknown,
-  FetchBaseQueryError
+  FetchBaseQueryError,
+  { skipReauth?: boolean }
 > = async (args, api, extraOptions) => {
+  // Requests like logout must reach the server as-is: no proactive refresh
+  // (a failed refresh would redirect before the request is sent) and no
+  // redirect on 401 (the caller handles the error).
+  if (extraOptions?.skipReauth) {
+    return baseQuery(args, api, {});
+  }
+
   const state = api.getState() as RootState;
   const accessToken = state.auth.accessToken!;
   const refreshToken = state.auth.refreshToken!;
@@ -129,6 +137,7 @@ const dynamicBaseQuery: BaseQueryFn<
     headers?: Record<string, string>;
     useProgress?: boolean;
     onProgress?: (progress: number) => void;
+    skipReauth?: boolean;
   },
   unknown,
   FetchBaseQueryError
@@ -140,6 +149,7 @@ const dynamicBaseQuery: BaseQueryFn<
     headers = {},
     useProgress,
     onProgress,
+    skipReauth,
   } = args;
 
   if (useProgress) {
@@ -150,7 +160,10 @@ const dynamicBaseQuery: BaseQueryFn<
     );
   }
 
-  return baseQueryWithReauth({ url, method, body, headers }, api, extraOptions);
+  return baseQueryWithReauth({ url, method, body, headers }, api, {
+    ...(extraOptions as object),
+    skipReauth,
+  });
 };
 
 export const apiSlice = createApi({

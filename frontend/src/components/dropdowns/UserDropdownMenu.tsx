@@ -1,4 +1,5 @@
 import { Keyboard, LogOut, Settings, User } from "lucide-react";
+import { useRef } from "react";
 import { Link } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
@@ -24,14 +25,21 @@ export function UserDropdownMenu({
     fullName: string;
     userName: string;
   };
-  onOpenShortcuts: () => void;
+  onOpenShortcuts: (returnFocusTo: HTMLElement | null) => void;
 }) {
   const logout = useLogout();
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="rounded-full">
+        <Button
+          ref={triggerRef}
+          variant="ghost"
+          size="icon"
+          className="rounded-full"
+          aria-label="Account menu"
+        >
           <User size={20} />
         </Button>
       </DropdownMenuTrigger>
@@ -67,7 +75,9 @@ export function UserDropdownMenu({
           </DropdownMenuItem>
           <DropdownMenuItem
             className="cursor-pointer"
-            onSelect={onOpenShortcuts}
+            // The menu item unmounts with the menu, so return focus to the
+            // menu button when the dialog closes.
+            onSelect={() => onOpenShortcuts(triggerRef.current)}
           >
             <Keyboard className="w-4 h-4 mr-2" />
             <span>Keyboard shortcuts</span>

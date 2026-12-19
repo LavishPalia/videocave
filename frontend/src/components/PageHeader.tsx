@@ -9,6 +9,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import StepwiseUpload from "./upload/StepwiseUpload";
 import KeyboardShortcutsDialog from "./KeyboardShortcutsDialog";
 import { useGlobalShortcuts } from "@/hooks/useGlobalShortcuts";
+import { exitFullscreen } from "@/lib/keyboardShortcuts";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -39,7 +40,9 @@ const PageHeader = ({ onSearch }: PageHeaderProps) => {
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
-  const focusSearch = useCallback(() => {
+  const focusSearch = useCallback(async () => {
+    // The header is hidden behind a fullscreen video.
+    await exitFullscreen();
     const input = searchInputRef.current;
     if (!input) return;
     // On small screens the search box is hidden until expanded.
@@ -55,9 +58,32 @@ const PageHeader = ({ onSearch }: PageHeaderProps) => {
     input.select();
   }, []);
 
-  const openShortcuts = useCallback(() => setShortcutsOpen(true), []);
+  // The dialog has no trigger element, so remember where focus was and put
+  // it back when the dialog closes.
+  const returnFocusRef = useRef<HTMLElement | null>(null);
 
-  useGlobalShortcuts({ focusSearch, openHelp: openShortcuts });
+  const openShortcuts = useCallback(
+    async (returnFocusTo: HTMLElement | null = null) => {
+      const active = document.activeElement;
+      returnFocusRef.current =
+        returnFocusTo ??
+        (active instanceof HTMLElement && active !== document.body
+          ? active
+          : null);
+      // A fullscreen video would cover the dialog.
+      await exitFullscreen();
+      setShortcutsOpen(true);
+    },
+    []
+  );
+
+  const restoreFocus = useCallback(() => {
+    const target = returnFocusRef.current;
+    returnFocusRef.current = null;
+    if (target?.isConnected) target.focus();
+  }, []);
+
+  useGlobalShortcuts({ focusSearch, openHelp: () => openShortcuts() });
 
   const { user, isLoggedIn } = useAppSelector((state) => state.auth);
   const redirectPath = encodeURIComponent(location.pathname + location.search);
@@ -177,6 +203,7 @@ const PageHeader = ({ onSearch }: PageHeaderProps) => {
       <KeyboardShortcutsDialog
         open={shortcutsOpen}
         onOpenChange={setShortcutsOpen}
+        onCloseAutoFocus={restoreFocus}
       />
     </div>
   );

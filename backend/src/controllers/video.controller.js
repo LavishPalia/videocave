@@ -147,17 +147,25 @@ const getVideoById = asyncHandler(async (req, res, next) => {
     return next(new ApiError(404, `video with id ${videoId} does not exist`));
   }
 
-  let video = await Video.updateOne(
-    { _id: new mongoose.Types.ObjectId(videoId) },
-    { $inc: { views: 1 } }
-  );
+  // Re-check visibility in every query below, so a video unpublished while
+  // this request is in flight is neither counted nor returned.
+  const visibleVideoMatch = {
+    _id: new mongoose.Types.ObjectId(videoId),
+    ...(isOwner ? {} : { isPublished: true }),
+  };
+
+  const viewUpdate = await Video.updateOne(visibleVideoMatch, {
+    $inc: { views: 1 },
+  });
+
+  if (viewUpdate.matchedCount === 0) {
+    return next(new ApiError(404, `video with id ${videoId} does not exist`));
+  }
 
   // pipeline
   const pipeline = [
     {
-      $match: {
-        _id: new mongoose.Types.ObjectId(videoId),
-      },
+      $match: visibleVideoMatch,
     },
     {
       $lookup: {
@@ -229,7 +237,11 @@ const getVideoById = asyncHandler(async (req, res, next) => {
     },
   ];
 
-  video = await Video.aggregate(pipeline);
+  const video = await Video.aggregate(pipeline);
+
+  if (!video.length) {
+    return next(new ApiError(404, `video with id ${videoId} does not exist`));
+  }
 
   if (req.user) {
     // check if the videoId already exists in the watchHistory of the user
