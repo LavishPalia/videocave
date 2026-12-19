@@ -28,7 +28,7 @@ const PlayListScreen = () => {
     return null;
   }
 
-  if (!isLoggedIn) {
+  if (!isLoggedIn && (listType === "LL" || listType === "WL")) {
     return (
       <div className="flex flex-col max-h-screen">
         <PageHeader />

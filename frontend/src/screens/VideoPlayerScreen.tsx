@@ -155,46 +155,46 @@ const VideoPlayerScreen = () => {
             </p>
           </div>
         ) : (
-          <div className="px-4 pb-4 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none'] md:px-4">
+          <div className="px-4 pt-5 pb-8 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none'] md:px-6">
             <div
               key={videoId}
               className="w-full max-w-[1000px] flex flex-col mx-auto relative group"
             >
               <VideoPlayer isLoading={isVideoLoading} video={video?.data} />
 
-              <p className="mt-4 text-base font-semibold sm:text-lg md:text-xl line-clamp-1">
-                {video?.data?.title}
-              </p>
+              <div className="relative z-10 flex flex-col mt-3">
+                <h1 className="text-lg font-bold leading-snug sm:text-xl line-clamp-2 text-foreground">
+                  {video?.data?.title}
+                </h1>
 
-              <div className="flex flex-col items-start justify-between gap-4 mt-4 lg:flex-row">
-                <div className="flex items-start gap-3 lg:w-1/2 xl:w-2/3 sm:w-auto">
-                  <a
-                    href={`/user/${video?.data?.owner.userName}`}
-                    className="flex-shrink-0"
-                  >
-                    <img
-                      src={video?.data?.owner.avatar}
-                      alt={video?.data?.owner.userName}
-                      className="object-cover object-center rounded-full size-10 sm:size-12"
-                      loading="lazy"
-                    />
-                  </a>
-                  <div className="flex items-center justify-between w-full xl:flex-col xl:items-start">
-                    <div className="flex-grow min-w-0 max-w-[70%] md:max-w-full">
-                      <span className="flex items-center gap-2">
+                {/* YouTube-style single-row Channel + Actions bar */}
+                <div className="flex flex-wrap items-center justify-between gap-3 mt-3">
+                  {/* Left: Avatar + Name/Subs + Subscribe pill all on one row */}
+                  <div className="flex items-center min-w-0 gap-3">
+                    <a
+                      href={`/user/${video?.data?.owner.userName}`}
+                      className="flex-shrink-0"
+                    >
+                      <img
+                        src={video?.data?.owner.avatar}
+                        alt={video?.data?.owner.userName}
+                        className="object-cover object-center rounded-full size-10"
+                        loading="lazy"
+                      />
+                    </a>
+                    <div className="min-w-0 mr-2">
+                      <span className="flex items-center gap-1.5">
                         <a
                           href={`/user/${video?.data?.owner.userName}`}
-                          className="truncate"
+                          className="text-sm font-semibold truncate sm:text-base hover:text-sky-500 transition-colors"
                         >
-                          <h1 className="text-sm truncate sm:text-base">
-                            {video?.data?.owner.fullName}
-                          </h1>
+                          {video?.data?.owner.fullName}
                         </a>
-                        <FaCircleCheck size={16} />
+                        <FaCircleCheck size={13} className="flex-shrink-0 text-muted-foreground" />
                       </span>
-                      <p className="text-sm text-gray-500 sm:text-base">
+                      <p className="text-xs text-muted-foreground">
                         {subscribersCount}{" "}
-                        <span className="text-sm">subscribers</span>
+                        {subscribersCount === 1 ? "subscriber" : "subscribers"}
                       </p>
                     </div>
 
@@ -205,17 +205,17 @@ const VideoPlayerScreen = () => {
                           onClick={() =>
                             handleToggleSubscription(video?.data.owner._id)
                           }
-                          className={`flex items-center gap-2 px-3 text-sm rounded-3xl w-max self-start flex-shrink-0 ml-2 xl:ml-0 ${
+                          className={`flex items-center gap-1.5 h-9 px-4 text-sm font-medium rounded-full flex-shrink-0 transition-colors ${
                             isSubscribed
-                              ? "text-gray-100 dark:bg-gray-700"
-                              : "text-gray-900 dark:bg-gray-200"
+                              ? "bg-muted text-foreground hover:bg-muted/80"
+                              : "bg-foreground text-background hover:opacity-90"
                           }`}
                           disabled={isTogglingSubscription}
                         >
                           {isSubscribed ? (
-                            <BellRing size={20} />
+                            <BellRing size={16} />
                           ) : (
-                            <Bell size={20} />
+                            <Bell size={16} />
                           )}
                           <span>
                             {isSubscribed ? "Subscribed" : "Subscribe"}
@@ -226,118 +226,117 @@ const VideoPlayerScreen = () => {
                           title="Want to subscribe to this channel?"
                           description="Sign in to subscribe to this channel."
                         >
-                          <Button className="flex items-center self-start flex-shrink-0 gap-2 px-3 ml-2 text-sm text-gray-900 rounded-3xl w-max dark:bg-gray-200 xl:ml-0">
-                            <Bell size={20} />
+                          <Button className="flex items-center flex-shrink-0 h-9 gap-1.5 px-4 text-sm font-medium rounded-full bg-foreground text-background hover:opacity-90">
+                            <Bell size={16} />
                             <span>Subscribe</span>
                           </Button>
                         </SignInPopover>
                       ))}
                   </div>
-                  {/* <Button variant="dark" className="px-3 rounded-full">
-                Join
-              </Button> */}
-                </div>
 
-                <div className="flex flex-wrap items-center justify-start gap-2 full sm:gap-3 lg:flex-nowrap lg:w-1/2 xl:w-1/3 lg:justify-end">
-                  <div className="flex items-center bg-[#31302f] rounded-full">
-                    {isLoggedIn ? (
-                      <Button
-                        variant="dark"
-                        className="flex gap-1 items-center bg-[#31302f] rounded-full rounded-r-none px-2 sm:px-3 text-xs sm:text-sm"
-                        onClick={handleToggleLike}
-                        disabled={isTogglingLike}
-                      >
-                        {isLiked ? (
-                          <BiSolidLike size={20} />
-                        ) : (
-                          <BiLike size={20} />
-                        )}
-                        <p>{video?.data?.likes}</p>
-                      </Button>
-                    ) : (
-                      <SignInPopover
-                        title="Like this video?"
-                        description="Sign in to make your opinion count."
-                      >
+                  {/* Right: Action pills */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-center rounded-full bg-muted/90 dark:bg-zinc-800/90">
+                      {isLoggedIn ? (
                         <Button
-                          variant="dark"
-                          className="flex gap-1 items-center bg-[#31302f] rounded-full rounded-r-none px-2 sm:px-3 text-xs sm:text-sm"
+                          variant="ghost"
+                          className="flex items-center h-9 gap-1.5 px-3.5 text-sm font-medium rounded-full rounded-r-none hover:bg-black/10 dark:hover:bg-white/10"
+                          onClick={handleToggleLike}
+                          disabled={isTogglingLike}
                         >
-                          <BiLike size={20} />
-                          <p>{video?.data?.likes}</p>
+                          {isLiked ? (
+                            <BiSolidLike size={18} className="text-sky-500" />
+                          ) : (
+                            <BiLike size={18} />
+                          )}
+                          <span>{video?.data?.likes}</span>
                         </Button>
-                      </SignInPopover>
-                    )}
+                      ) : (
+                        <SignInPopover
+                          title="Like this video?"
+                          description="Sign in to make your opinion count."
+                        >
+                          <Button
+                            variant="ghost"
+                            className="flex items-center h-9 gap-1.5 px-3.5 text-sm font-medium rounded-full rounded-r-none hover:bg-black/10 dark:hover:bg-white/10"
+                          >
+                            <BiLike size={18} />
+                            <span>{video?.data?.likes}</span>
+                          </Button>
+                        </SignInPopover>
+                      )}
 
-                    <div className="border-l border-gray-300 h-5 bg-[#31302f]" />
+                      <div className="w-px h-5 bg-border" />
 
-                    {isLoggedIn ? (
-                      <Button
-                        variant="dark"
-                        className="flex gap-1 items-center bg-[#31302f] rounded-full rounded-l-none px-2 sm:px-3"
-                      >
-                        <BiDislike size={20} />
-                      </Button>
-                    ) : (
-                      <SignInPopover
-                        title="Don't like this video?"
-                        description="Sign in to make your opinion count."
-                      >
+                      {isLoggedIn ? (
                         <Button
-                          variant="dark"
-                          className="flex gap-1 items-center bg-[#31302f] rounded-full rounded-l-none px-2 sm:px-3"
+                          variant="ghost"
+                          className="flex items-center h-9 px-3 rounded-full rounded-l-none hover:bg-black/10 dark:hover:bg-white/10"
                         >
-                          <BiDislike size={20} />
+                          <BiDislike size={18} />
                         </Button>
-                      </SignInPopover>
-                    )}
+                      ) : (
+                        <SignInPopover
+                          title="Don't like this video?"
+                          description="Sign in to make your opinion count."
+                        >
+                          <Button
+                            variant="ghost"
+                            className="flex items-center h-9 px-3 rounded-full rounded-l-none hover:bg-black/10 dark:hover:bg-white/10"
+                          >
+                            <BiDislike size={18} />
+                          </Button>
+                        </SignInPopover>
+                      )}
+                    </div>
+
+                    <Button
+                      variant="ghost"
+                      className="flex items-center justify-center h-9 gap-1.5 px-3.5 text-sm font-medium rounded-full bg-muted/90 dark:bg-zinc-800/90 hover:bg-black/10 dark:hover:bg-white/10"
+                    >
+                      <RiShareForwardLine size={18} />
+                      <span className="hidden sm:inline">Share</span>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      className="flex items-center justify-center h-9 gap-1.5 px-3.5 text-sm font-medium rounded-full bg-muted/90 dark:bg-zinc-800/90 hover:bg-black/10 dark:hover:bg-white/10"
+                    >
+                      <HiDownload size={18} />
+                      <span className="hidden sm:inline">Download</span>
+                    </Button>
                   </div>
-
-                  <Button
-                    variant="dark"
-                    className="bg-[#31302f] flex gap-1 items-center justify-center rounded-full px-2 sm:px-3 text-xs sm:text-sm"
-                  >
-                    <RiShareForwardLine size={24} className="text-gray-400" />
-                    <p className="hidden sm:inline">Share</p>
-                  </Button>
-                  <Button
-                    variant="dark"
-                    className="bg-[#31302f] flex gap-1 items-center rounded-full justify-center px-2 sm:px-3 text-xs sm:text-sm"
-                  >
-                    <HiDownload size={24} className="text-gray-400" />
-                    <p className="hidden sm:inline">Download</p>
-                  </Button>
-
-                  {/* <Button variant="dark" size="icon" className="rounded-full">
-                <FaEllipsisH />
-              </Button> */}
                 </div>
-              </div>
 
-              <div className="border shadow-custom bg-[#f2f2f2] p-4 my-4 rounded-md text-md dark:bg-[#202021]">
-                <p>
-                  {VIEW_FORMATTER.format(video?.data?.views)} views &nbsp;
-                  {formatTimeAgo(new Date(video?.data?.createdAt))}
-                </p>
-                <p
-                  className={`mt-4 ${
-                    isDescriptionShown ? "" : "line-clamp-1 cursor-pointer"
-                  }`}
-                  onClick={() => setIsDescriptionShown(true)}
-                >
-                  {video?.data?.description}
-                </p>
+                {/* Clean YouTube-style Description Card */}
+                <div className="p-3.5 my-4 text-sm transition-colors rounded-xl bg-muted/70 dark:bg-zinc-900/85 hover:bg-muted dark:hover:bg-zinc-800/80">
+                  <p className="font-semibold text-foreground">
+                    {VIEW_FORMATTER.format(video?.data?.views)} views •{" "}
+                    {formatTimeAgo(new Date(video?.data?.createdAt))}
+                  </p>
+                  <p
+                    className={`mt-1.5 leading-relaxed whitespace-pre-wrap text-foreground/90 ${
+                      isDescriptionShown ? "" : "line-clamp-2 cursor-pointer"
+                    }`}
+                    onClick={() => setIsDescriptionShown(true)}
+                  >
+                    {video?.data?.description}
+                  </p>
 
-                <button
-                  onClick={() =>
-                    setIsDescriptionShown((descShown) => !descShown)
-                  }
-                  className="mt-4"
-                >
-                  {isDescriptionShown ? "Show Less" : "...more"}
-                </button>
+                  {video?.data?.description && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setIsDescriptionShown((descShown) => !descShown)
+                      }
+                      className="mt-2 font-semibold text-foreground hover:opacity-80"
+                    >
+                      {isDescriptionShown ? "Show less" : "...more"}
+                    </button>
+                  )}
+                </div>
+
+                <CommentsSection videoId={videoId} />
               </div>
-              <CommentsSection videoId={videoId} />
               <div className="block mt-4 xl:hidden">
                 {playlist && (
                   <CustomPlaylist

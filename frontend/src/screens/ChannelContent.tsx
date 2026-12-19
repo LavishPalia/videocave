@@ -1,6 +1,7 @@
 import { Loader2, PlaySquare } from "lucide-react";
 import AuthGateEmptyState from "@/components/AuthGateEmptyState";
 import CommunityPosts from "@/components/CommunityPosts";
+import ChannelPlaylists from "@/components/ChannelPlaylists";
 import PageHeader from "@/components/PageHeader";
 import Sidebar from "@/components/Sidebar";
 
@@ -259,10 +260,8 @@ const ChannelContent = () => {
             </div>
             )}
 
-            {activeTab === "Playlists" && (
-              <div className="py-16 text-center text-muted-foreground">
-                Manage your playlists from the Playlists page.
-              </div>
+            {activeTab === "Playlists" && channelId && (
+              <ChannelPlaylists channelId={channelId} isOwner={true} />
             )}
 
             {activeTab === "Community" && channelId && (

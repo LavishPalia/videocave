@@ -6,13 +6,12 @@ import { Video } from "../models/Video.model.js";
 import mongoose, { isValidObjectId } from "mongoose";
 
 export const authorizedOwner = (userId, req) => {
-  console.log({ userId });
-
+  if (!req.user || !userId) return false;
   return userId.toString() === req.user._id.toString();
 };
 
 const createPlaylist = asyncHandler(async (req, res, next) => {
-  const { name, description } = req.body;
+  const { name, description, isPublic = true } = req.body;
 
   if (!name || !description) {
     return next(new ApiError(400, "name and description are required fields"));
@@ -24,6 +23,7 @@ const createPlaylist = asyncHandler(async (req, res, next) => {
     name,
     description,
     owner: req.user._id,
+    isPublic: typeof isPublic === "boolean" ? isPublic : true,
   });
 
   if (!createPlaylist) {
@@ -50,17 +50,16 @@ const getUserPlaylists = asyncHandler(async (req, res, next) => {
     return next(new ApiError(400, "Invalid user Id"));
   }
 
-  if (!authorizedOwner(userId, req)) {
-    return next(
-      new ApiError(401, "unauthorized access, you don't own this user")
-    );
-  }
+  const isOwner = authorizedOwner(userId, req);
+
+  const matchStage = {
+    owner: new mongoose.Types.ObjectId(userId),
+    ...(isOwner ? {} : { isPublic: { $ne: false } }),
+  };
 
   const pipeline = [
     {
-      $match: {
-        owner: new mongoose.Types.ObjectId(userId),
-      },
+      $match: matchStage,
     },
     {
       $unwind: {
@@ -94,6 +93,7 @@ const getUserPlaylists = asyncHandler(async (req, res, next) => {
         name: { $first: "$name" },
         description: { $first: "$description" },
         owner: { $first: "$owner" },
+        isPublic: { $first: { $ifNull: ["$isPublic", true] } },
         videos: {
           $push: "$videoDetails", // Rebuild the videos array in the original order
         },
@@ -109,6 +109,7 @@ const getUserPlaylists = asyncHandler(async (req, res, next) => {
       $project: {
         name: 1,
         description: 1,
+        isPublic: 1,
         videos: 1,
         updatedAt: 1,
       },
@@ -137,17 +138,16 @@ const getUserPlaylistNames = asyncHandler(async (req, res, next) => {
     return next(new ApiError(400, "Invalid user Id"));
   }
 
-  if (!authorizedOwner(userId, req)) {
-    return next(
-      new ApiError(401, "unauthorized access, you don't own this user")
-    );
-  }
+  const isOwner = authorizedOwner(userId, req);
+
+  const matchStage = {
+    owner: new mongoose.Types.ObjectId(userId),
+    ...(isOwner ? {} : { isPublic: { $ne: false } }),
+  };
 
   const pipeline = [
     {
-      $match: {
-        owner: new mongoose.Types.ObjectId(userId),
-      },
+      $match: matchStage,
     },
     {
       $project: {
@@ -236,6 +236,7 @@ const getPlaylistById = asyncHandler(async (req, res, next) => {
         name: { $first: "$name" },
         description: { $first: "$description" },
         owner: { $first: "$owner" },
+        isPublic: { $first: { $ifNull: ["$isPublic", true] } },
         updatedAt: { $first: "$updatedAt" },
         videos: {
           $push: {
@@ -253,6 +254,7 @@ const getPlaylistById = asyncHandler(async (req, res, next) => {
         name: 1,
         description: 1,
         owner: 1,
+        isPublic: 1,
         updatedAt: 1,
         videos: {
           $cond: {
@@ -269,13 +271,14 @@ const getPlaylistById = asyncHandler(async (req, res, next) => {
 
   // console.log(playlist);
 
-  if (!playlist) {
-    return next(new ApiError(400, "Playlist doesn't exist in DB"));
+  if (!playlist || playlist.length === 0) {
+    return next(new ApiError(404, "Playlist doesn't exist in DB"));
   }
 
-  if (!authorizedOwner(playlist[0].owner, req)) {
+  const isOwner = authorizedOwner(playlist[0].owner, req);
+  if (!isOwner && playlist[0].isPublic === false) {
     return next(
-      new ApiError(401, "unauthorized request, you don't own this playlist")
+      new ApiError(401, "unauthorized request, this playlist is private")
     );
   }
 
@@ -428,8 +431,7 @@ const removeVideoFromPlaylist = asyncHandler(async (req, res, next) => {
 
 const updatePlaylist = asyncHandler(async (req, res, next) => {
   const { playlistId } = req.params;
-  const { name, description } = req.body;
-  //TODO: update playlist
+  const { name, description, isPublic } = req.body;
 
   if (!playlistId) {
     return next(new ApiError(400, "Playlist Id is missing"));
@@ -442,14 +444,19 @@ const updatePlaylist = asyncHandler(async (req, res, next) => {
   const playlist = await Playlist.findById(playlistId);
 
   if (!playlist) {
-    return next(new ApiError(400, "Playlist doesn't exist in DB"));
+    return next(new ApiError(404, "Playlist doesn't exist in DB"));
   }
 
   if (!authorizedOwner(playlist.owner, req)) {
     return next(new ApiError(401, "unauthorized access"));
   }
 
-  if (!(name || description)) {
+  const updateFields = {};
+  if (name !== undefined) updateFields.name = name;
+  if (description !== undefined) updateFields.description = description;
+  if (typeof isPublic === "boolean") updateFields.isPublic = isPublic;
+
+  if (Object.keys(updateFields).length === 0) {
     return next(
       new ApiError(400, "Please provide at least one field to update")
     );
@@ -457,10 +464,7 @@ const updatePlaylist = asyncHandler(async (req, res, next) => {
 
   const updatedPlaylist = await Playlist.findByIdAndUpdate(
     playlistId,
-    {
-      name,
-      description,
-    },
+    { $set: updateFields },
     { new: true }
   );
 

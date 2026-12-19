@@ -1,12 +1,30 @@
-import { EllipsisVertical, ListVideo, Loader2 } from "lucide-react";
+import {
+  EllipsisVertical,
+  Globe,
+  ListVideo,
+  Loader2,
+  Lock,
+  Trash2,
+} from "lucide-react";
+import { toast } from "react-toastify";
 import AuthGateEmptyState from "@/components/AuthGateEmptyState";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import PageHeader from "@/components/PageHeader";
 import Sidebar from "@/components/Sidebar";
 import { formatTimeAgo } from "@/utils/formatTimeAgo";
 
 import { useAppSelector } from "@/app/hooks";
 import "react-toastify/dist/ReactToastify.css";
-import { useGetUserPlaylistsQuery } from "@/slices/playlistApiSlice";
+import {
+  useDeletePlaylistMutation,
+  useGetUserPlaylistsQuery,
+  useUpdatePlaylistMutation,
+} from "@/slices/playlistApiSlice";
 import NoThumbnail from "../assets/no_thumbnail.png";
 import Button from "@/components/Button";
 
@@ -14,6 +32,7 @@ interface IPlaylist {
   name: string;
   description: string;
   _id: string;
+  isPublic?: boolean;
   updatedAt: string;
   videos: {
     _id: string;
@@ -28,8 +47,40 @@ const PlaylistsScreen = () => {
   const { user, isLoggedIn } = useAppSelector((state) => state.auth);
   const userId = user?._id;
 
-  const { data: playlists, isLoading: isPlaylistsLoading } =
-    useGetUserPlaylistsQuery(userId, { skip: !isLoggedIn || !userId });
+  const {
+    data: playlists,
+    isLoading: isPlaylistsLoading,
+    refetch,
+  } = useGetUserPlaylistsQuery(userId, { skip: !isLoggedIn || !userId });
+
+  const [updatePlaylist] = useUpdatePlaylistMutation();
+  const [deletePlaylist] = useDeletePlaylistMutation();
+
+  const handleToggleVisibility = async (playlist: IPlaylist) => {
+    const nextIsPublic = playlist.isPublic === false;
+    try {
+      await updatePlaylist({
+        playlistId: playlist._id,
+        isPublic: nextIsPublic,
+      }).unwrap();
+      toast.success(
+        `Playlist is now ${nextIsPublic ? "public" : "private"}`
+      );
+      refetch();
+    } catch (_err) {
+      toast.error("Failed to update playlist visibility");
+    }
+  };
+
+  const handleDeletePlaylist = async (playlistId: string) => {
+    try {
+      await deletePlaylist(playlistId).unwrap();
+      toast.success("Playlist deleted");
+      refetch();
+    } catch (_err) {
+      toast.error("Failed to delete playlist");
+    }
+  };
 
   const noPlaylistsFound = !isPlaylistsLoading && playlists?.data?.length === 0;
 
@@ -72,7 +123,11 @@ const PlaylistsScreen = () => {
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {playlists?.data?.map((playlist: IPlaylist) => {
-                const firstVideo = playlist.videos[0];
+                const validVideos = (playlist.videos || []).filter(
+                  (v) => v && v._id
+                );
+                const firstVideo = validVideos[0];
+                const isPublic = playlist.isPublic !== false;
                 let watchUrl = firstVideo
                   ? `/watch?v=${firstVideo._id}&list=${playlist._id}`
                   : `/playlist?list=${playlist._id}`;
@@ -83,7 +138,7 @@ const PlaylistsScreen = () => {
                   >
                     <a href={watchUrl} className="block">
                       <img
-                        src={playlist?.videos[0]?.thumbnail || NoThumbnail}
+                        src={firstVideo?.thumbnail || NoThumbnail}
                         alt={playlist.name}
                         className="object-cover w-full h-full rounded-lg aspect-video"
                         loading="lazy"
@@ -95,29 +150,71 @@ const PlaylistsScreen = () => {
                           {playlist.name}
                         </h2>
                       </a>
-                      <div className="flex items-center gap-2 my-2">
+                      <div className="flex flex-wrap items-center gap-2 my-2">
+                        <span
+                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium rounded ${
+                            isPublic
+                              ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                              : "bg-muted text-muted-foreground"
+                          }`}
+                        >
+                          {isPublic ? <Globe size={11} /> : <Lock size={11} />}
+                          {isPublic ? "Public" : "Private"}
+                        </span>
                         <p className="text-sm text-muted-foreground">
                           updated {formatTimeAgo(new Date(playlist.updatedAt))}{" "}
                           •
                         </p>
                         <p className="text-sm text-muted-foreground">
-                          {playlist.videos.length}{" "}
-                          {playlist.videos.length === 1 ? "video" : "videos"}
+                          {validVideos.length}{" "}
+                          {validVideos.length === 1 ? "video" : "videos"}
                         </p>
                       </div>
 
-                      <a href={`/playlist?list=${playlist._id}`}>
+                      <a
+                        href={`/playlist?list=${playlist._id}`}
+                        className="text-sm hover:text-sky-500 transition-colors"
+                      >
                         View full playlist
                       </a>
 
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="absolute top-2 right-1"
-                        aria-label="Playlist Options"
-                      >
-                        <EllipsisVertical />
-                      </Button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="absolute top-2 right-1"
+                            aria-label="Playlist Options"
+                          >
+                            <EllipsisVertical />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-44">
+                          <DropdownMenuItem
+                            onClick={() => handleToggleVisibility(playlist)}
+                            className="gap-2 cursor-pointer"
+                          >
+                            {isPublic ? (
+                              <>
+                                <Lock size={15} />
+                                <span>Make private</span>
+                              </>
+                            ) : (
+                              <>
+                                <Globe size={15} />
+                                <span>Make public</span>
+                              </>
+                            )}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => handleDeletePlaylist(playlist._id)}
+                            className="gap-2 text-red-500 cursor-pointer focus:text-red-500"
+                          >
+                            <Trash2 size={15} />
+                            <span>Delete playlist</span>
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
                   </div>
                 );
