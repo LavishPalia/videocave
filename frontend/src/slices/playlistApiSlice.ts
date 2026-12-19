@@ -53,6 +53,23 @@ export const playlistApiSlice = apiSlice.injectEndpoints({
       }),
     }),
 
+    // update playlist (name, description, isPublic)
+    updatePlaylist: builder.mutation({
+      query: ({
+        playlistId,
+        ...data
+      }: {
+        playlistId: string;
+        name?: string;
+        description?: string;
+        isPublic?: boolean;
+      }) => ({
+        url: `${PLAYLISTS_URL}/${playlistId}`,
+        method: "PATCH",
+        body: data,
+      }),
+    }),
+
     // delete playlist
     deletePlaylist: builder.mutation({
       query: (playlistId) => ({
@@ -71,5 +88,6 @@ export const {
   useAddVideoToPlaylistMutation,
   useRemoveVideoFromPlaylistMutation,
   useCreatePlaylistMutation,
+  useUpdatePlaylistMutation,
   useDeletePlaylistMutation,
 } = playlistApiSlice;

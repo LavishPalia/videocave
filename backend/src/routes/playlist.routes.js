@@ -1,5 +1,8 @@
 import express from "express";
-import { verifyToken } from "../middlewares/auth.middleware.js";
+import {
+  optionalVerifyToken,
+  verifyToken,
+} from "../middlewares/auth.middleware.js";
 import {
   addVideoToPlaylist,
   createPlaylist,
@@ -14,20 +17,26 @@ import {
 
 const router = express.Router();
 
-router.use(verifyToken);
-
 router
   .route("/:playlistId")
-  .get(getPlaylistById)
-  .patch(updatePlaylist)
-  .delete(deletePlaylist);
+  .get(optionalVerifyToken, getPlaylistById)
+  .patch(verifyToken, updatePlaylist)
+  .delete(verifyToken, deletePlaylist);
 
-router.route("/add/:videoId/:playlistId").patch(addVideoToPlaylist);
-router.route("/remove/:videoId/:playlistId").patch(removeVideoFromPlaylist);
-router.route("/user/:userId/playlistNames").get(getUserPlaylistNames);
-router.route("/user/:userId").get(getUserPlaylists);
-router.route("/contains-video/:videoId").get(fetchPlaylistsWithVideoFlag);
+router
+  .route("/add/:videoId/:playlistId")
+  .patch(verifyToken, addVideoToPlaylist);
+router
+  .route("/remove/:videoId/:playlistId")
+  .patch(verifyToken, removeVideoFromPlaylist);
+router
+  .route("/user/:userId/playlistNames")
+  .get(verifyToken, getUserPlaylistNames);
+router.route("/user/:userId").get(optionalVerifyToken, getUserPlaylists);
+router
+  .route("/contains-video/:videoId")
+  .get(verifyToken, fetchPlaylistsWithVideoFlag);
 
-router.route("/").post(createPlaylist);
+router.route("/").post(verifyToken, createPlaylist);
 
 export default router;

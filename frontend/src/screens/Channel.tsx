@@ -15,6 +15,7 @@ import { useToggleSubscriptionMutation } from "@/slices/subscriptionsApiSlice";
 import { useAppDispatch, useAppSelector } from "@/app/hooks";
 import SignInPopover from "@/components/SignInPopover";
 import CommunityPosts from "@/components/CommunityPosts";
+import ChannelPlaylists from "@/components/ChannelPlaylists";
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { FaCircleCheck } from "react-icons/fa6";
@@ -338,10 +339,15 @@ const Channel = () => {
                 </>
               )}
 
-              {activeTab === "Playlists" && (
-                <div className="py-16 text-center text-muted-foreground">
-                  No playlists to display yet.
-                </div>
+              {activeTab === "Playlists" && channelId && (
+                <ChannelPlaylists
+                  channelId={channelId}
+                  isOwner={
+                    isLoggedIn &&
+                    !!loggedInUser?.data?._id &&
+                    loggedInUser.data._id === channelId
+                  }
+                />
               )}
 
               {activeTab === "Community" && channelId && (

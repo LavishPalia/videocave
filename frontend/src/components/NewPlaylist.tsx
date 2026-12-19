@@ -10,7 +10,7 @@ import {
   useAddVideoToPlaylistMutation,
   useCreatePlaylistMutation,
 } from "@/slices/playlistApiSlice";
-import { Loader2 } from "lucide-react";
+import { Globe, Loader2, Lock } from "lucide-react";
 import { useState } from "react";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -23,6 +23,7 @@ interface INewPlaylistProps {
 const NewPlaylist = ({ close, videoId }: INewPlaylistProps) => {
   const [playlistTitle, setPlaylistTitle] = useState<string>("");
   const [playlistDescription, setPlaylistDescription] = useState<string>("");
+  const [isPublic, setIsPublic] = useState<boolean>(true);
 
   const [createPlaylist, { isLoading }] = useCreatePlaylistMutation({});
   const [addVideoToPlaylist] = useAddVideoToPlaylistMutation({});
@@ -36,6 +37,7 @@ const NewPlaylist = ({ close, videoId }: INewPlaylistProps) => {
       const response = await createPlaylist({
         name: playlistTitle,
         description: playlistDescription,
+        isPublic,
       }).unwrap();
 
       const createdPlaylist = response.data;
@@ -98,6 +100,37 @@ const NewPlaylist = ({ close, videoId }: INewPlaylistProps) => {
               >
                 Description
               </label>
+            </div>
+
+            {/* Visibility Toggle */}
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium text-gray-400">Visibility</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsPublic(true)}
+                  className={`flex items-center justify-center gap-1.5 py-2 text-sm rounded-xl border transition-colors ${
+                    isPublic
+                      ? "bg-sky-500/20 border-sky-500 text-white font-medium"
+                      : "bg-[#282828] border-gray-600 text-gray-400 hover:text-white"
+                  }`}
+                >
+                  <Globe size={15} />
+                  <span>Public</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsPublic(false)}
+                  className={`flex items-center justify-center gap-1.5 py-2 text-sm rounded-xl border transition-colors ${
+                    !isPublic
+                      ? "bg-sky-500/20 border-sky-500 text-white font-medium"
+                      : "bg-[#282828] border-gray-600 text-gray-400 hover:text-white"
+                  }`}
+                >
+                  <Lock size={15} />
+                  <span>Private</span>
+                </button>
+              </div>
             </div>
           </div>
           <DialogFooter>
