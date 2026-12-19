@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { IVideo } from "@/types";
 import { Loader2, Sparkles } from "lucide-react";
+import { useVideoPlayerShortcuts } from "@/hooks/useVideoPlayerShortcuts";
 
 const AMBIENT_STORAGE_KEY = "videocave-ambient-mode";
 
@@ -13,6 +14,7 @@ const VideoPlayer = ({
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  useVideoPlayerShortcuts(videoRef);
   const [ambientEnabled, setAmbientEnabled] = useState<boolean>(() => {
     const saved = localStorage.getItem(AMBIENT_STORAGE_KEY);
     return saved === null ? true : saved === "true";

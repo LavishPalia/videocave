@@ -1,12 +1,14 @@
 import { ArrowLeft, Bell, CircleUserRound, Menu, Mic, Search } from "lucide-react";
 import Button from "../components/Button";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ModeToggle } from "./mode-toggle";
 import { UserDropdownMenu } from "./dropdowns/UserDropdownMenu";
 import { useAppSelector } from "@/app/hooks";
 import { useSidebarContext } from "@/contexts/SidebarContext";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import StepwiseUpload from "./upload/StepwiseUpload";
+import KeyboardShortcutsDialog from "./KeyboardShortcutsDialog";
+import { useGlobalShortcuts } from "@/hooks/useGlobalShortcuts";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,9 +23,41 @@ interface PageHeaderProps {
 
 const PageHeader = ({ onSearch }: PageHeaderProps) => {
   const [showFullWidthSearch, setShowFullWidthSearch] = useState(false);
-  const [query, setQuery] = useState("");
   const navigate = useNavigate();
   const location = useLocation();
+
+  // On the results page the box shows the current query instead of clearing.
+  const urlQuery =
+    location.pathname === "/results"
+      ? new URLSearchParams(location.search).get("query") ?? ""
+      : "";
+  const [query, setQuery] = useState(urlQuery);
+  useEffect(() => {
+    setQuery(urlQuery);
+  }, [urlQuery]);
+
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+
+  const focusSearch = useCallback(() => {
+    const input = searchInputRef.current;
+    if (!input) return;
+    // On small screens the search box is hidden until expanded.
+    if (input.offsetParent === null) {
+      setShowFullWidthSearch(true);
+      requestAnimationFrame(() => {
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+      });
+      return;
+    }
+    input.focus();
+    input.select();
+  }, []);
+
+  const openShortcuts = useCallback(() => setShortcutsOpen(true), []);
+
+  useGlobalShortcuts({ focusSearch, openHelp: openShortcuts });
 
   const { user, isLoggedIn } = useAppSelector((state) => state.auth);
   const redirectPath = encodeURIComponent(location.pathname + location.search);
@@ -62,6 +96,7 @@ const PageHeader = ({ onSearch }: PageHeaderProps) => {
         )}
         <div className="flex flex-grow max-w-[600px]">
           <input
+            ref={searchInputRef}
             type="search"
             placeholder="Search"
             aria-label="Search"
@@ -121,18 +156,28 @@ const PageHeader = ({ onSearch }: PageHeaderProps) => {
                 </div>
               </DropdownMenuContent>
             </DropdownMenu>
-            <UserDropdownMenu user={user} />
+            <UserDropdownMenu
+              user={user}
+              onOpenShortcuts={openShortcuts}
+            />
           </>
         ) : (
           <Link
             to={`/login?redirect=${redirectPath}`}
-            className="flex items-center gap-2 px-3 py-1.5 ml-1 text-sm font-medium border rounded-full text-sky-500 border-border hover:bg-sky-500/10 hover:text-sky-400 whitespace-nowrap"
+            aria-label="Sign in"
+            className="flex items-center gap-2 px-2 sm:px-3 py-1.5 ml-1 text-sm font-medium border rounded-full text-sky-500 border-border hover:bg-sky-500/10 hover:text-sky-400 whitespace-nowrap"
           >
             <CircleUserRound size={18} />
-            <span>Sign in</span>
+            {/* Icon-only on phones so the header fits without side-scrolling. */}
+            <span className="hidden sm:inline">Sign in</span>
           </Link>
         )}
       </div>
+
+      <KeyboardShortcutsDialog
+        open={shortcutsOpen}
+        onOpenChange={setShortcutsOpen}
+      />
     </div>
   );
 };

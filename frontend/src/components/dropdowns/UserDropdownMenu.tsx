@@ -11,14 +11,11 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { logoutUser } from "@/slices/authSlice";
-import { apiSlice } from "@/slices/apiSlice";
-import { useAppDispatch } from "@/app/hooks";
-import { toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { useLogout } from "@/hooks/useLogout";
 
 export function UserDropdownMenu({
   user,
+  onOpenShortcuts,
 }: {
   user: {
     _id: string;
@@ -27,15 +24,10 @@ export function UserDropdownMenu({
     fullName: string;
     userName: string;
   };
+  onOpenShortcuts: () => void;
 }) {
-  const dispatch = useAppDispatch();
-  const handleLogoutUser = () => {
-    toast.success("Logout Successful");
-    setTimeout(() => {
-      dispatch(apiSlice.util.resetApiState());
-      dispatch(logoutUser(null));
-    }, 800);
-  };
+  const logout = useLogout();
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -59,13 +51,10 @@ export function UserDropdownMenu({
           </a>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <button onClick={handleLogoutUser} className="w-full">
-          <DropdownMenuItem>
-            <LogOut className="w-4 h-4 mr-2" />
-            <span>Log out</span>
-            <DropdownMenuShortcut>⇧⌘Q</DropdownMenuShortcut>
-          </DropdownMenuItem>
-        </button>
+        <DropdownMenuItem className="cursor-pointer" onSelect={logout}>
+          <LogOut className="w-4 h-4 mr-2" />
+          <span>Log out</span>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
 
         <DropdownMenuGroup>
@@ -73,13 +62,16 @@ export function UserDropdownMenu({
             <Link to="/settings" className="flex items-center w-full">
               <Settings className="w-4 h-4 mr-2" />
               <span>Settings</span>
-              <DropdownMenuShortcut>⌘S</DropdownMenuShortcut>
+              <DropdownMenuShortcut>g ,</DropdownMenuShortcut>
             </Link>
           </DropdownMenuItem>
-          <DropdownMenuItem>
+          <DropdownMenuItem
+            className="cursor-pointer"
+            onSelect={onOpenShortcuts}
+          >
             <Keyboard className="w-4 h-4 mr-2" />
             <span>Keyboard shortcuts</span>
-            <DropdownMenuShortcut>⌘K</DropdownMenuShortcut>
+            <DropdownMenuShortcut>?</DropdownMenuShortcut>
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>
