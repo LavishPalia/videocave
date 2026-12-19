@@ -147,6 +147,29 @@ export const usersApiSlice = apiSlice.injectEndpoints({
         body: data,
       }),
     }),
+
+    // Watch Later
+    getWatchLater: builder.query({
+      query: () => ({
+        url: `${USERS_URL}/watch-later`,
+      }),
+      providesTags: ["WatchLater"],
+    }),
+
+    toggleWatchLater: builder.mutation({
+      query: (
+        arg: string | { videoId: string; action?: "add" | "remove" }
+      ) => {
+        const videoId = typeof arg === "string" ? arg : arg.videoId;
+        const action = typeof arg === "string" ? undefined : arg.action;
+        return {
+          url: `${USERS_URL}/watch-later/${videoId}`,
+          method: "PATCH",
+          body: action ? { action } : undefined,
+        };
+      },
+      invalidatesTags: ["WatchLater"],
+    }),
   }),
 });
 
@@ -164,4 +187,6 @@ export const {
   useUpdateUserAvatarMutation,
   useUpdateUserCoverImageMutation,
   useChangePasswordMutation,
+  useGetWatchLaterQuery,
+  useToggleWatchLaterMutation,
 } = usersApiSlice;

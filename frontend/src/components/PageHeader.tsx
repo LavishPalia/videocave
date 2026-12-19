@@ -158,7 +158,7 @@ export function PageHeaderFirstSection({
         <Menu size={20} />
       </Button>
       <Link to="/" className="flex items-center gap-1.5 select-none">
-        <span className="inline-flex items-center justify-center px-1.5 py-0.5 text-xs sm:text-sm font-extrabold tracking-tight text-white bg-sky-500 rounded-md leading-none">
+        <span className="inline-flex items-center justify-center px-1.5 py-0.5 text-xs sm:text-sm font-extrabold tracking-tight text-white bg-[var(--brand,#0ea5e9)] rounded-md leading-none">
           VC
         </span>
         <span className="text-base sm:text-xl font-bold tracking-tight text-foreground leading-none">

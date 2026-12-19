@@ -2,6 +2,7 @@ import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { User } from "../models/User.model.js";
+import { Video } from "../models/Video.model.js";
 import {
   uploadOnCloudinary,
   deleteFromCloudinary,
@@ -958,6 +959,95 @@ const clearWatchHistory = asyncHandler(async (req, res, next) => {
     );
 });
 
+const getWatchLater = asyncHandler(async (req, res, next) => {
+  const user = await User.findById(req.user._id).populate({
+    path: "watchLater",
+    match: { isPublished: true },
+    select: "title thumbnail duration views description createdAt owner",
+    populate: {
+      path: "owner",
+      select: "fullName userName avatar",
+    },
+  });
+
+  if (!user) {
+    return next(new ApiError(404, "User not found"));
+  }
+
+  const videos = (user.watchLater || []).filter(Boolean).reverse();
+
+  res
+    .status(200)
+    .json(new ApiResponse(200, videos, "Watch Later fetched successfully"));
+});
+
+const toggleWatchLater = asyncHandler(async (req, res, next) => {
+  const { videoId } = req.params;
+  const { action } = req.body || {};
+
+  if (!videoId || !isValidObjectId(videoId)) {
+    return next(new ApiError(400, "Invalid video ID"));
+  }
+
+  if (action !== undefined && action !== "add" && action !== "remove") {
+    return next(new ApiError(400, "Invalid Watch Later action"));
+  }
+
+  const normalizedId = videoId.toLowerCase();
+
+  const user = await User.findById(req.user._id);
+  if (!user) {
+    return next(new ApiError(404, "User not found"));
+  }
+
+  const watchLaterList = user.watchLater || [];
+  const exists = watchLaterList.some(
+    (id) => id.toString().toLowerCase() === normalizedId
+  );
+
+  let added = exists;
+
+  if (action === "add") {
+    if (!exists) {
+      const videoExists = await Video.exists({ _id: videoId });
+      if (!videoExists) {
+        return next(new ApiError(404, "Video not found"));
+      }
+      user.watchLater.push(videoId);
+      added = true;
+    }
+  } else if (action === "remove") {
+    if (exists) {
+      user.watchLater = watchLaterList.filter(
+        (id) => id.toString().toLowerCase() !== normalizedId
+      );
+      added = false;
+    }
+  } else if (exists) {
+    user.watchLater = watchLaterList.filter(
+      (id) => id.toString().toLowerCase() !== normalizedId
+    );
+    added = false;
+  } else {
+    const videoExists = await Video.exists({ _id: videoId });
+    if (!videoExists) {
+      return next(new ApiError(404, "Video not found"));
+    }
+    user.watchLater.push(videoId);
+    added = true;
+  }
+
+  await user.save({ validateBeforeSave: false });
+
+  res.status(200).json(
+    new ApiResponse(
+      200,
+      { added, watchLater: user.watchLater },
+      added ? "Saved to Watch Later" : "Removed from Watch Later"
+    )
+  );
+});
+
 export {
   registerUser,
   loginUser,
@@ -972,6 +1062,8 @@ export {
   getWatchHistory,
   deleteVideoFromWatchHistory,
   clearWatchHistory,
+  getWatchLater,
+  toggleWatchLater,
   forgotPassword,
   resetPassword,
   verifyEmail,

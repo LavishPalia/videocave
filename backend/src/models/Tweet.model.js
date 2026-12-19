@@ -18,7 +18,7 @@ const tweetSchema = new mongoose.Schema(
   {
     type: {
       type: String,
-      enum: ["text", "poll"],
+      enum: ["text", "poll", "video"],
       default: "text",
     },
     content: {
@@ -33,6 +33,11 @@ const tweetSchema = new mongoose.Schema(
     pollOptions: {
       type: [pollOptionSchema],
       default: [],
+    },
+    video: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Video",
+      default: null,
     },
     owner: {
       type: mongoose.Schema.Types.ObjectId,

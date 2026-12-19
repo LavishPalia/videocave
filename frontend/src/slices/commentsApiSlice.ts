@@ -11,14 +11,24 @@ export const commentsApiSlice = apiSlice.injectEndpoints({
     }),
 
     addComment: builder.mutation({
-      query: ({ videoId, comment }) => {
+      query: ({
+        videoId,
+        comment,
+        parentComment,
+      }: {
+        videoId: string;
+        comment: string;
+        parentComment?: string;
+      }) => {
         return {
           url: `${COMMENTS_URL}/${videoId}`,
           method: "POST",
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ comment }),
+          body: JSON.stringify(
+            parentComment ? { comment, parentComment } : { comment }
+          ),
         };
       },
     }),

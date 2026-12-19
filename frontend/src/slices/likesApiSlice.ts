@@ -11,6 +11,14 @@ export const likesApiSlice = apiSlice.injectEndpoints({
       }),
     }),
 
+    // request to backend to toggle comment like
+    toggleCommentLike: builder.mutation({
+      query: (commentId: string) => ({
+        url: `${LIKES_URL}/toggle/c/${commentId}`,
+        method: "POST",
+      }),
+    }),
+
     // request to backend to toggle tweet/community post like
     toggleTweetLike: builder.mutation({
       query: (tweetId: string) => ({
@@ -30,6 +38,7 @@ export const likesApiSlice = apiSlice.injectEndpoints({
 
 export const {
   useToggleVideoLikesMutation,
+  useToggleCommentLikeMutation,
   useToggleTweetLikeMutation,
   useGetLikedVideosQuery,
 } = likesApiSlice;

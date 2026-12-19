@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { logoutUser } from "@/slices/authSlice";
+import { apiSlice } from "@/slices/apiSlice";
 import { useAppDispatch } from "@/app/hooks";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -31,6 +32,7 @@ export function UserDropdownMenu({
   const handleLogoutUser = () => {
     toast.success("Logout Successful");
     setTimeout(() => {
+      dispatch(apiSlice.util.resetApiState());
       dispatch(logoutUser(null));
     }, 800);
   };

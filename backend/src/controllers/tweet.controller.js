@@ -1,6 +1,7 @@
 import mongoose, { isValidObjectId } from "mongoose";
 import { Tweet } from "../models/Tweet.model.js";
 import { Like } from "../models/Like.model.js";
+import { Video } from "../models/Video.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
@@ -10,14 +11,36 @@ import {
 } from "../utils/upload.cloudinary.js";
 
 const createTweet = asyncHandler(async (req, res, next) => {
-  const { content, type = "text" } = req.body;
+  const { content, type = "text", videoId } = req.body;
 
   if (!content || !content.trim()) {
     return next(new ApiError(400, "Post content cannot be empty"));
   }
 
-  if (!["text", "poll"].includes(type)) {
+  if (!["text", "poll", "video"].includes(type)) {
     return next(new ApiError(400, "Invalid post type"));
+  }
+
+  let sharedVideoId = null;
+  if (type === "video") {
+    if (!videoId || !isValidObjectId(videoId)) {
+      return next(new ApiError(400, "Please select a valid video to share"));
+    }
+    const existingVideo = await Video.findById(videoId);
+    if (!existingVideo) {
+      return next(new ApiError(404, "Selected video not found"));
+    }
+    if (existingVideo.owner.toString() !== req.user._id.toString()) {
+      return next(
+        new ApiError(403, "You can only share videos from your own channel")
+      );
+    }
+    if (!existingVideo.isPublished) {
+      return next(
+        new ApiError(400, "Only published videos can be shared in posts")
+      );
+    }
+    sharedVideoId = existingVideo._id;
   }
 
   let formattedOptions = [];
@@ -62,6 +85,7 @@ const createTweet = asyncHandler(async (req, res, next) => {
     content: content.trim(),
     image: imageUrl,
     pollOptions: formattedOptions,
+    video: sharedVideoId,
     owner: req.user._id,
   });
 
@@ -117,9 +141,39 @@ const getUserTweets = asyncHandler(async (req, res, next) => {
       },
     },
     {
+      $lookup: {
+        from: "videos",
+        let: { sharedVideoId: "$video" },
+        pipeline: [
+          {
+            $match: {
+              $expr: {
+                $and: [
+                  { $eq: ["$_id", "$$sharedVideoId"] },
+                  { $eq: ["$isPublished", true] },
+                ],
+              },
+            },
+          },
+          {
+            $project: {
+              _id: 1,
+              title: 1,
+              thumbnail: 1,
+              duration: 1,
+              views: 1,
+              createdAt: 1,
+            },
+          },
+        ],
+        as: "videoDetails",
+      },
+    },
+    {
       $addFields: {
         type: { $ifNull: ["$type", "text"] },
         ownerDetails: { $first: "$ownerDetails" },
+        videoDetails: { $first: "$videoDetails" },
         likesCount: { $size: "$likes" },
         isLiked: userObjectId ? { $in: [userObjectId, "$likes.likedBy"] } : false,
         pollOptions: {

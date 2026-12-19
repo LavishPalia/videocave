@@ -18,6 +18,8 @@ import {
   getWatchHistory,
   clearWatchHistory,
   deleteVideoFromWatchHistory,
+  getWatchLater,
+  toggleWatchLater,
   forgotPassword,
   resetPassword,
   verifyEmail,
@@ -198,5 +200,7 @@ router
   .route("/history/clear/:videoId")
   .patch(verifyToken, deleteVideoFromWatchHistory);
 router.route("/history/clear-history").patch(verifyToken, clearWatchHistory);
+router.route("/watch-later").get(verifyToken, getWatchLater);
+router.route("/watch-later/:videoId").patch(verifyToken, toggleWatchLater);
 
 export default router;

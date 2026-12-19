@@ -579,11 +579,12 @@ const deleteVideo = asyncHandler(async (req, res, next) => {
     );
   }
   // delete video and thumbnail from cloudinary before deleting the document from DB
-  const videoPublicId = video.videoFile.split("/").pop().split(".")[0];
-  const thumbnailPublicId = video.thumbnail.split("/").pop().split(".")[0];
-
-  await deleteFromCloudinary(videoPublicId);
-  await deleteFromCloudinary(thumbnailPublicId);
+  if (video.videoFile?.includes("cloudinary")) {
+    await deleteFromCloudinary(video.videoFile, "video");
+  }
+  if (video.thumbnail?.includes("cloudinary")) {
+    await deleteFromCloudinary(video.thumbnail, "image");
+  }
 
   const deletedVideo = await Video.findByIdAndDelete(videoId);
 
