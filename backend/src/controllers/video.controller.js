@@ -293,10 +293,6 @@ const getPublishedVideosByChannel = asyncHandler(async (req, res, next) => {
     return next(new ApiError(400, "Invalid User ID"));
   }
 
-  if (!authorizedOwner(userId, req)) {
-    return next(new ApiError(403, "Forbidden"));
-  }
-
   const pipeline = [
     {
       $match: {
@@ -547,7 +543,11 @@ const updateVideo = asyncHandler(async (req, res, next) => {
   }
 
   if (newThumbnail?.url && oldThumbnailUrl?.includes("cloudinary")) {
-    await deleteFromCloudinary(oldThumbnailUrl, "image");
+    try {
+      await deleteFromCloudinary(oldThumbnailUrl, "image");
+    } catch (err) {
+      console.error("Failed to delete old thumbnail from Cloudinary", err);
+    }
   }
 
   res

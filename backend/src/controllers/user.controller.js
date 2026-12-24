@@ -82,7 +82,9 @@ const resetPassword = asyncHandler(async (req, res, next) => {
   }
 
   // find the user in the db with the id from the token
-  const user = await User.findOne({ _id: decodedToken.userId });
+  const user = await User.findOne({ _id: decodedToken.userId }).select(
+    "+passwordResetToken"
+  );
 
   if (!user || user.passwordResetToken !== token) {
     return next(new ApiError(401, "Invalid or expired reset token."));

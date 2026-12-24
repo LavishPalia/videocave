@@ -45,7 +45,10 @@ const SuggestedVideos: React.FC<SuggestedVideosProps> = ({
           <a
             href={`?v=${item._id}`}
             className="relative block w-full sm:w-[40%] md:w-[45%] lg:w-[40%] aspect-video shrink-0"
-            onClick={() => setVideoId(item._id)}
+            onClick={(e) => {
+              e.preventDefault();
+              setVideoId(item._id);
+            }}
           >
             <img
               src={item.thumbnail}

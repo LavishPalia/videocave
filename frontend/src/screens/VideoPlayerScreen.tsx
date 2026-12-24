@@ -180,9 +180,7 @@ const VideoPlayerScreen = () => {
       <PageHeader />
       <div className="grid grid-cols-1 sm:grid-cols-[auto,1fr] xl:grid-cols-[auto,2fr,1fr] gap-4 h-[calc(100vh-64px)]">
         <Sidebar />
-        {Boolean(videoId) &&
-        (!video || !video.data) &&
-        !(isVideoLoading || isFetchingVideo) ? (
+        {(!video || !video.data) && !(isVideoLoading || isFetchingVideo) ? (
           <div className="flex flex-col items-center justify-center h-full">
             <p className="mt-4 text-3xl text-center">
               Sorry, the video you are looking for is not available.

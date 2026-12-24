@@ -65,7 +65,7 @@ interface Step3Props {
 interface Step4Props {
   data: Partial<VideoUploadFormData>;
   navigateToStep: (step: number, data: Partial<VideoUploadFormData>) => void;
-  onBack: () => void;
+  onBack: (newData?: Partial<VideoUploadFormData>) => void;
   type: "Upload" | "Edit";
   onDone: () => void;
 }
@@ -999,7 +999,7 @@ const Step4 = ({
           <div className="flex items-center justify-between w-full bg-background p-3 border-t border-gray-700">
             <Button
               type="button"
-              onClick={onBack}
+              onClick={() => onBack({ playlists: SelectedPlayListIds })}
               className="px-8 text-lg rounded-3xl"
             >
               Back
@@ -1051,7 +1051,12 @@ const StepwiseUpload = ({
     setStep((prev) => prev + 1);
   };
 
-  const handleBack = () => setStep((prev) => prev - 1);
+  const handleBack = (newData?: Partial<VideoUploadFormData>) => {
+    if (newData) {
+      setData((prev) => ({ ...prev, ...newData }));
+    }
+    setStep((prev) => prev - 1);
+  };
 
   const [open, setOpen] = useState(false);
   // Every session starts fresh: opening loads the latest editData (it may have

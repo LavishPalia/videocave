@@ -49,3 +49,40 @@ export const upload = multer({
     fileSize: 100 * 1024 * 1024, // 100 MB max per file
   },
 });
+
+const collectUploadedFilePaths = (req) => {
+  const paths = [];
+  if (req.file?.path) paths.push(req.file.path);
+  if (Array.isArray(req.files)) {
+    for (const file of req.files) {
+      if (file?.path) paths.push(file.path);
+    }
+  } else if (req.files && typeof req.files === "object") {
+    for (const fieldFiles of Object.values(req.files)) {
+      if (Array.isArray(fieldFiles)) {
+        for (const file of fieldFiles) {
+          if (file?.path) paths.push(file.path);
+        }
+      }
+    }
+  }
+  return paths;
+};
+
+export const cleanupTempFiles = (req, res, next) => {
+  let cleaned = false;
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    for (const filePath of collectUploadedFilePaths(req)) {
+      fs.promises.unlink(filePath).catch((err) => {
+        if (err?.code !== "ENOENT") {
+          console.error("Failed to remove temp upload:", filePath, err);
+        }
+      });
+    }
+  };
+  res.on("finish", cleanup);
+  res.on("close", cleanup);
+  next();
+};

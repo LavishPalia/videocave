@@ -20,7 +20,7 @@ export const optionalVerifyToken = asyncHandler(async (req, _res, next) => {
     );
 
     const user = await User.findById(decodedUser._id).select(
-      "-password -refreshToken"
+      "-password -refreshToken -passwordResetToken"
     );
 
     req.user = user || null;
@@ -49,7 +49,7 @@ export const verifyToken = asyncHandler(async (req, _res, next) => {
     );
 
     const user = await User.findById(decodedUser._id).select(
-      "-password -refreshToken"
+      "-password -refreshToken -passwordResetToken"
     );
 
     if (!user) {

@@ -89,7 +89,8 @@ const baseQueryWithReauth: BaseQueryFn<
   if (
     result.error &&
     result.error.status === 401 &&
-    latestState.auth.isLoggedIn &&
+    Boolean(accessToken) &&
+    latestState.auth.accessToken === accessToken &&
     latestState.auth.sessionVersion === sessionVersion
   ) {
     api.dispatch(logoutUser("Session expired, please login again"));

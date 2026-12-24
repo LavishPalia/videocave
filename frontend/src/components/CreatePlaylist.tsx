@@ -35,6 +35,9 @@ const CreatePlaylist = ({ videoId, close, openNew }: CreatePlaylistProps) => {
   const [removeVideoFromPlaylist] = useRemoveVideoFromPlaylistMutation();
 
   const [localPlaylists, setLocalPlaylists] = useState<IPlaylist[]>([]);
+  const [pendingPlaylistIds, setPendingPlaylistIds] = useState<Set<string>>(
+    () => new Set()
+  );
 
   useEffect(() => {
     if (playlistsData?.data) {
@@ -50,6 +53,9 @@ const CreatePlaylist = ({ videoId, close, openNew }: CreatePlaylistProps) => {
     playlistId: string,
     containsVideo: boolean
   ) => {
+    if (pendingPlaylistIds.has(playlistId)) return;
+
+    setPendingPlaylistIds((prev) => new Set(prev).add(playlistId));
     setLocalPlaylists((prev) =>
       prev.map((playlist) =>
         playlist._id === playlistId
@@ -84,6 +90,12 @@ const CreatePlaylist = ({ videoId, close, openNew }: CreatePlaylistProps) => {
             : playlist
         )
       );
+    } finally {
+      setPendingPlaylistIds((prev) => {
+        const next = new Set(prev);
+        next.delete(playlistId);
+        return next;
+      });
     }
   };
 
@@ -112,6 +124,7 @@ const CreatePlaylist = ({ videoId, close, openNew }: CreatePlaylistProps) => {
                     type="checkbox"
                     className="w-5 h-5 text-[#3fa7ff] bg-gray-700 border-gray-600 rounded"
                     checked={playlist.containsVideo}
+                    disabled={pendingPlaylistIds.has(playlist._id)}
                     onChange={() =>
                       handleCheckboxChange(playlist._id, playlist.containsVideo)
                     }

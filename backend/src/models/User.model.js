@@ -60,6 +60,7 @@ const userSchema = new mongoose.Schema(
     passwordResetToken: {
       type: String,
       default: undefined,
+      select: false,
     },
     refreshToken: { type: String },
   },
