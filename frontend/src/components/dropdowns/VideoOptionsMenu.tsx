@@ -1,4 +1,10 @@
-import { Clock, EllipsisVertical, Trash2 } from "lucide-react";
+import {
+  Clock,
+  EllipsisVertical,
+  Forward,
+  ListPlus,
+  Trash2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -7,7 +13,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { RiPlayList2Line, RiShareForwardLine } from "react-icons/ri";
 import CreatePlaylist from "../CreatePlaylist";
 import React, { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -137,7 +142,7 @@ const VideoOptionsMenu = ({
                   handleSaveClick();
                 }}
               >
-                <RiPlayList2Line size={20} />
+                <ListPlus size={20} />
                 <span className="text-[16px]">Save to Playlist</span>
               </DropdownMenuItem>
               {listId && playlistName && (
@@ -161,7 +166,7 @@ const VideoOptionsMenu = ({
                   handleShareClick();
                 }}
               >
-                <RiShareForwardLine size={20} />
+                <Forward size={20} />
                 <span className="text-[16px]">Share</span>
               </DropdownMenuItem>
             </DropdownMenuGroup>

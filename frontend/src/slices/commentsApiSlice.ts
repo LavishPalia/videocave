@@ -8,6 +8,7 @@ export const commentsApiSlice = apiSlice.injectEndpoints({
       query: (videoId) => ({
         url: `${COMMENTS_URL}/${videoId}`,
       }),
+      providesTags: ["Comment"],
     }),
 
     addComment: builder.mutation({
@@ -31,6 +32,7 @@ export const commentsApiSlice = apiSlice.injectEndpoints({
           ),
         };
       },
+      invalidatesTags: ["Comment"],
     }),
 
     updateComment: builder.mutation({
@@ -42,6 +44,7 @@ export const commentsApiSlice = apiSlice.injectEndpoints({
         },
         body: JSON.stringify({ updatedComment }),
       }),
+      invalidatesTags: ["Comment"],
     }),
 
     deleteComment: builder.mutation({
@@ -49,6 +52,7 @@ export const commentsApiSlice = apiSlice.injectEndpoints({
         url: `${COMMENTS_URL}/c/${commentId}`,
         method: "DELETE",
       }),
+      invalidatesTags: ["Comment"],
     }),
   }),
 });

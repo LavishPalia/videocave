@@ -8,6 +8,7 @@ export const subscriptionsApiSlice = apiSlice.injectEndpoints({
       query: (subscriberId) => ({
         url: `${SUBSCRIPTIONS_URL}/u/${subscriberId}`,
       }),
+      providesTags: ["Subscription"],
     }),
 
     // request to toggle the channel subscription
@@ -16,6 +17,7 @@ export const subscriptionsApiSlice = apiSlice.injectEndpoints({
         url: `${SUBSCRIPTIONS_URL}/c/${userId}`,
         method: "POST",
       }),
+      invalidatesTags: ["Subscription"],
     }),
 
     //
@@ -23,6 +25,7 @@ export const subscriptionsApiSlice = apiSlice.injectEndpoints({
       query: (userId) => ({
         url: `${SUBSCRIPTIONS_URL}/u/${userId}/latest`,
       }),
+      providesTags: ["Subscription", "Video"],
     }),
   }),
 });

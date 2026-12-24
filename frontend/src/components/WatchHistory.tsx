@@ -1,8 +1,7 @@
 import React, { useEffect } from "react";
-import { Loader2, X } from "lucide-react";
+import { CheckCircle2, Loader2, X } from "lucide-react";
 import { formatDuration } from "@/utils/formatDuration";
 import { VIEW_FORMATTER } from "@/components/VideoGridItems";
-import { FaCircleCheck } from "react-icons/fa6";
 import VideoOptionsMenu from "./dropdowns/VideoOptionsMenu";
 import { Button } from "@/components/ui/button";
 import { pluralize } from "@/utils/pluralize";
@@ -108,7 +107,7 @@ const WatchHistory: React.FC<WatchHistoryProps> = ({
                 className="flex gap-2 items-center text-secondary-marginal-text text-[8px] md:text-xs"
               >
                 <p>{item.owner.fullName}</p>
-                <FaCircleCheck className="size-2 md:size-3" />
+                <CheckCircle2 className="size-2 md:size-3" />
                 <div className="text-secondary-marginal-text">
                   {VIEW_FORMATTER.format(item.views)} {pluralize(item.views, "View")}
                 </div>

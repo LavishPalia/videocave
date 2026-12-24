@@ -1,4 +1,4 @@
-import { Bell, BellRing, Loader2 } from "lucide-react";
+import { Bell, BellRing, CheckCircle2, Loader2 } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
 import Sidebar from "@/components/Sidebar";
 import { Link, useParams } from "react-router-dom";
@@ -18,7 +18,6 @@ import CommunityPosts from "@/components/CommunityPosts";
 import ChannelPlaylists from "@/components/ChannelPlaylists";
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import { FaCircleCheck } from "react-icons/fa6";
 import Channel_Cover from "../assets/channel_cover.png";
 import { saveUserSubscriptions } from "@/slices/subscriptionsSlice";
 import { pluralize } from "@/utils/pluralize";
@@ -126,7 +125,7 @@ const Channel = () => {
                     <h1 className="text-2xl md:text-3xl">
                       {channel.data.fullName}
                     </h1>
-                    <FaCircleCheck size={16} />
+                    <CheckCircle2 size={16} />
                   </div>
                   <div className="flex flex-wrap justify-center gap-1 text-sm sm:justify-start md:text-base">
                     <h2>@{channel.data.userName}</h2>

@@ -15,9 +15,7 @@ import { VIEW_FORMATTER } from "@/components/VideoGridItems";
 import { useAppSelector } from "@/app/hooks";
 import { useState } from "react";
 import { extractDate } from "@/utils/extractDate";
-import { RiDraftLine } from "react-icons/ri";
-import { BiTask } from "react-icons/bi";
-import { VideoUploadModel } from "@/components/VideoUploadModal";
+import { CheckCircle2, FileText } from "lucide-react";
 import StepwiseUpload from "@/components/upload/StepwiseUpload";
 import NoThumbnail from "@/assets/no_thumbnail.png";
 import { toast } from "react-toastify";
@@ -176,7 +174,7 @@ const ChannelContent = () => {
                       life here.
                     </p>
 
-                    <VideoUploadModel />
+                    <StepwiseUpload initialStep={1} type="Upload" />
                   </div>
                 )}
 
@@ -252,9 +250,9 @@ const ChannelContent = () => {
                         {togglingVideoIds.has(video._id) ? (
                           <Loader2 size={12} className="animate-spin" />
                         ) : video.isPublished ? (
-                          <BiTask size={13} />
+                          <CheckCircle2 size={13} />
                         ) : (
-                          <RiDraftLine size={13} />
+                          <FileText size={13} />
                         )}
                         <span>{video.isPublished ? "Public" : "Draft"}</span>
                       </button>

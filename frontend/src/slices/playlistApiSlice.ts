@@ -8,12 +8,14 @@ export const playlistApiSlice = apiSlice.injectEndpoints({
       query: (userId) => ({
         url: `${PLAYLISTS_URL}/user/${userId}`,
       }),
+      providesTags: ["Playlist"],
     }),
 
     getUserPlaylistNames: builder.query({
       query: (userId) => ({
         url: `${PLAYLISTS_URL}/user/${userId}/playlistNames`,
       }),
+      providesTags: ["Playlist"],
     }),
 
     // get playlist by id
@@ -21,6 +23,7 @@ export const playlistApiSlice = apiSlice.injectEndpoints({
       query: (playlistId) => ({
         url: `${PLAYLISTS_URL}/${playlistId}`,
       }),
+      providesTags: ["Playlist"],
     }),
 
     // fetch all playlist names and video flag
@@ -28,6 +31,7 @@ export const playlistApiSlice = apiSlice.injectEndpoints({
       query: (videoId) => ({
         url: `${PLAYLISTS_URL}/contains-video/${videoId}`,
       }),
+      providesTags: ["Playlist"],
     }),
 
     addVideoToPlaylist: builder.mutation({
@@ -35,6 +39,7 @@ export const playlistApiSlice = apiSlice.injectEndpoints({
         url: `${PLAYLISTS_URL}/add/${videoId}/${playlistId}`,
         method: "PATCH",
       }),
+      invalidatesTags: ["Playlist"],
     }),
 
     removeVideoFromPlaylist: builder.mutation({
@@ -42,6 +47,7 @@ export const playlistApiSlice = apiSlice.injectEndpoints({
         url: `${PLAYLISTS_URL}/remove/${videoId}/${playlistId}`,
         method: "PATCH",
       }),
+      invalidatesTags: ["Playlist"],
     }),
 
     // crete new playlist
@@ -51,6 +57,7 @@ export const playlistApiSlice = apiSlice.injectEndpoints({
         method: "POST",
         body: data,
       }),
+      invalidatesTags: ["Playlist"],
     }),
 
     // update playlist (name, description, isPublic)
@@ -68,6 +75,7 @@ export const playlistApiSlice = apiSlice.injectEndpoints({
         method: "PATCH",
         body: data,
       }),
+      invalidatesTags: ["Playlist"],
     }),
 
     // delete playlist
@@ -76,6 +84,7 @@ export const playlistApiSlice = apiSlice.injectEndpoints({
         url: `${PLAYLISTS_URL}/${playlistId}`,
         method: "DELETE",
       }),
+      invalidatesTags: ["Playlist"],
     }),
   }),
 });

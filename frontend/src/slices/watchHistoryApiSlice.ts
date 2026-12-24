@@ -8,6 +8,7 @@ export const watchHistoryApiSlice = apiSlice.injectEndpoints({
       query: () => ({
         url: `${USERS_URL}/history`,
       }),
+      providesTags: ["WatchHistory"],
     }),
     // remove video from watch history request to backend
     deleteVideoFromWatchHistory: builder.mutation({
@@ -15,6 +16,7 @@ export const watchHistoryApiSlice = apiSlice.injectEndpoints({
         url: `${USERS_URL}/history/clear/${videoId}`,
         method: "PATCH",
       }),
+      invalidatesTags: ["WatchHistory"],
     }),
 
     // clear watch history request to backend
@@ -23,6 +25,7 @@ export const watchHistoryApiSlice = apiSlice.injectEndpoints({
         url: `${USERS_URL}/history/clear-history`,
         method: "PATCH",
       }),
+      invalidatesTags: ["WatchHistory"],
     }),
   }),
 });
