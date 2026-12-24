@@ -320,7 +320,7 @@ const SearchScreen = () => {
   };
 
   return (
-    <div className="flex flex-col max-h-screen" key={query}>
+    <div className="flex flex-col max-h-screen">
       <PageHeader onSearch={handleNewSearch} />
       <div className="grid grid-cols-1 sm:grid-cols-[auto,1fr] flex-grow overflow-auto">
         <Sidebar />

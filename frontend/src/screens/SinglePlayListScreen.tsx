@@ -8,6 +8,7 @@ import { VIEW_FORMATTER } from "@/components/VideoGridItems";
 import { formatDuration } from "@/utils/formatDuration";
 import { Loader2 } from "lucide-react";
 import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   useGetPlaylistByIdQuery,
   useRemoveVideoFromPlaylistMutation,
@@ -66,10 +67,6 @@ const SinglePlayListScreen = ({ listId }: { listId: string }) => {
       setGradient(gradient);
     };
   }, [playlist]);
-
-  useEffect(() => {
-    refetch();
-  }, []);
 
   const handleRemoveVideoFromPlaylist = async (videoId: string) => {
     try {
@@ -176,8 +173,8 @@ const SinglePlayListScreen = ({ listId }: { listId: string }) => {
                           className="relative flex gap-2 pb-4 md:gap-4"
                           key={video._id}
                         >
-                          <a
-                            href={watchUrl}
+                          <Link
+                            to={watchUrl}
                             className="relative block max-h-24 md:max-h-40 aspect-video shrink-0"
                           >
                             <img
@@ -188,7 +185,7 @@ const SinglePlayListScreen = ({ listId }: { listId: string }) => {
                             <div className="absolute bottom-1 right-1 bg-secondary-marginal-dark bg-opacity-90 text-white font-semibold text-[8px] md:text-sm px-1 py-0.5 rounded">
                               {formatDuration(video.duration)}
                             </div>
-                          </a>
+                          </Link>
 
                           <div className={`absolute top-0 -right-4`}>
                             <VideoOptionsMenu
@@ -202,14 +199,14 @@ const SinglePlayListScreen = ({ listId }: { listId: string }) => {
                           </div>
 
                           <div className="flex flex-col w-[150px] md:w-[480px]">
-                            <a
-                              href={watchUrl}
+                            <Link
+                              to={watchUrl}
                               className="text-[10px] font-bold md:text-xl max-w-[70%] md:max-w-[80%] line-clamp-2"
                             >
                               {video.title}
-                            </a>
-                            <a
-                              href={`/user/${video.owner.userName}`}
+                            </Link>
+                            <Link
+                              to={`/user/${video.owner.userName}`}
                               className="flex flex-wrap md:gap-2 items-start gap-0 flex-col md:flex-row md:items-center text-secondary-marginal-text text-[10px] lg:text-xs"
                             >
                               <p className="font-medium">
@@ -222,7 +219,7 @@ const SinglePlayListScreen = ({ listId }: { listId: string }) => {
                               <div className="hidden md:block">
                                 • {formatTimeAgo(new Date(video.createdAt))}
                               </div>
-                            </a>
+                            </Link>
                           </div>
                         </div>
                       );

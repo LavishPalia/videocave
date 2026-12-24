@@ -33,14 +33,9 @@ const LikedVideosScreen = () => {
   const {
     data: likedVideos,
     isLoading: likedVideosLoading,
-    refetch: refetchLikedVideos,
   } = useGetLikedVideosQuery({});
 
   const { data: loggedInUser } = useGetCurrentUserQuery(null);
-
-  useEffect(() => {
-    refetchLikedVideos();
-  }, [refetchLikedVideos]);
 
   useEffect(() => {
     if (likedVideos?.data?.length > 0) {

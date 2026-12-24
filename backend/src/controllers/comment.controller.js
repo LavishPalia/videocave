@@ -27,6 +27,9 @@ const getVideoComments = asyncHandler(async (req, res, next) => {
     ? new mongoose.Types.ObjectId(req.user._id)
     : null;
 
+  const pageNum = Math.max(1, parseInt(page, 10) || 1);
+  const limitNum = Math.min(50, Math.max(1, parseInt(limit, 10) || 10));
+
   const pipeline = [
     {
       $match: {
@@ -34,6 +37,7 @@ const getVideoComments = asyncHandler(async (req, res, next) => {
         $or: [{ parentComment: null }, { parentComment: { $exists: false } }],
       },
     },
+    { $sort: { createdAt: -1 } },
     {
       $lookup: {
         from: "users",
@@ -133,8 +137,8 @@ const getVideoComments = asyncHandler(async (req, res, next) => {
   const comments = Comment.aggregate(pipeline);
 
   const options = {
-    page,
-    limit,
+    page: pageNum,
+    limit: limitNum,
     pagination: true,
   };
 
@@ -153,7 +157,7 @@ const getVideoComments = asyncHandler(async (req, res, next) => {
         hasNextPage: response.hasNextPage,
         hasPrevPage: response.hasPrevPage,
         pagingCounter: response.pagingCounter,
-        videoComments: response.docs.reverse(),
+        videoComments: response.docs,
       },
       "video comments fetched successfully"
     )

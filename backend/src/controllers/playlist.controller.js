@@ -387,38 +387,12 @@ const removeVideoFromPlaylist = asyncHandler(async (req, res, next) => {
     return next(new ApiError(401, "unauthorized access"));
   }
 
-  const pipeline = [
-    {
-      $match: {
-        _id: new mongoose.Types.ObjectId(playlistId),
-      },
-    },
-    {
-      $addFields: {
-        isVideoPresent: {
-          $cond: {
-            if: {
-              $in: [new mongoose.Types.ObjectId(videoId), "$videos"],
-            },
-            then: true,
-            else: false,
-          },
-        },
-      },
-    },
-    {
-      $project: {
-        _id: 0,
-        isVideoPresent: 1,
-      },
-    },
-  ];
-
   // check if the video is present in the playlist's videos array
-  const isVideoInPlaylist = await Playlist.aggregate(pipeline);
-  // console.log(isVideoInPlaylist);
+  const isVideoInPlaylist = playlist.videos.some(
+    (id) => id.toString() === videoId.toString()
+  );
 
-  if (!isVideoInPlaylist[0].isVideoPresent) {
+  if (!isVideoInPlaylist) {
     return next(new ApiError(400, "This video is not part of this playlist"));
   }
 

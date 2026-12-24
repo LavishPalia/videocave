@@ -349,6 +349,9 @@ const getLatestVideoFromSubscribedChannels = asyncHandler(
               },
             },
             {
+              $limit: 1,
+            },
+            {
               $lookup: {
                 from: "users",
                 localField: "owner",

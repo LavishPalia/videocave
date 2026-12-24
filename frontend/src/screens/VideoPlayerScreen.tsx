@@ -18,7 +18,7 @@ import { BiLike, BiDislike, BiSolidLike } from "react-icons/bi";
 import { HiDownload } from "react-icons/hi";
 
 import { FaCircleCheck } from "react-icons/fa6";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 // import { FaEllipsisH } from "react-icons/fa";
 import { useToggleVideoLikesMutation } from "@/slices/likesApiSlice";
 import { Bell, BellRing } from "lucide-react";
@@ -206,8 +206,8 @@ const VideoPlayerScreen = () => {
                 <div className="flex flex-wrap items-center justify-between gap-3 mt-3">
                   {/* Left: Avatar + Name/Subs + Subscribe pill all on one row */}
                   <div className="flex items-center min-w-0 gap-3">
-                    <a
-                      href={`/user/${video?.data?.owner.userName}`}
+                    <Link
+                      to={`/user/${video?.data?.owner.userName}`}
                       className="flex-shrink-0"
                     >
                       <img
@@ -216,15 +216,15 @@ const VideoPlayerScreen = () => {
                         className="object-cover object-center rounded-full size-10"
                         loading="lazy"
                       />
-                    </a>
+                    </Link>
                     <div className="min-w-0 mr-2">
                       <span className="flex items-center gap-1.5">
-                        <a
-                          href={`/user/${video?.data?.owner.userName}`}
+                        <Link
+                          to={`/user/${video?.data?.owner.userName}`}
                           className="text-sm font-semibold truncate sm:text-base hover:text-sky-500 transition-colors"
                         >
                           {video?.data?.owner.fullName}
-                        </a>
+                        </Link>
                         <FaCircleCheck size={13} className="flex-shrink-0 text-muted-foreground" />
                       </span>
                       <p className="text-xs text-muted-foreground">
