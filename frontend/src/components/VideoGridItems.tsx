@@ -3,6 +3,7 @@ import { formatTimeAgo } from "@/utils/formatTimeAgo";
 import { GoUnmute } from "react-icons/go";
 import { BiVolumeMute } from "react-icons/bi";
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import VideoOptionsMenu from "./dropdowns/VideoOptionsMenu";
 import { pluralize } from "@/utils/pluralize";
 
@@ -43,34 +44,39 @@ const VideoGridItems = ({
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
-    const videoElement = videoRef.current;
+    if (!isVideoPlaying) {
+      setRemainingDuration(duration);
+      return;
+    }
 
+    const videoElement = videoRef.current;
     if (!videoElement) return;
 
+    let cancelled = false;
     const handleTimeUpdate = () => {
       const remainingTime = duration - videoElement.currentTime;
       setRemainingDuration(Math.max(remainingTime, 0));
     };
 
-    const toggleVideoState = async () => {
-      if (isVideoPlaying) {
-        try {
-          videoElement.currentTime = 0;
-          await videoElement.play();
+    const startPlayback = async () => {
+      try {
+        videoElement.currentTime = 0;
+        await videoElement.play();
+        if (!cancelled) {
           videoElement.addEventListener("timeupdate", handleTimeUpdate);
-        } catch (error) {
+        }
+      } catch (error) {
+        if (!cancelled && (error as DOMException)?.name !== "AbortError") {
           console.error("Error playing video", error);
         }
-      } else {
-        videoElement.pause();
-        videoElement.removeEventListener("timeupdate", handleTimeUpdate);
-        setRemainingDuration(duration); // Reset remaining duration when video stops
       }
     };
 
-    toggleVideoState();
+    startPlayback();
 
     return () => {
+      cancelled = true;
+      videoElement.pause();
       videoElement.removeEventListener("timeupdate", handleTimeUpdate);
     };
   }, [isVideoPlaying, duration]);
@@ -82,7 +88,7 @@ const VideoGridItems = ({
       onMouseLeave={() => setIsVideoPlaying(false)}
     >
       <div className="relative overflow-hidden aspect-video">
-        <a href={`/watch?v=${_id}`} className="relative aspect-video">
+        <Link to={`/watch?v=${_id}`} className="relative aspect-video">
           <img
             src={thumbnail}
             className={`block w-full h-full object-cover transition-[border-radius] duration-200 ${
@@ -90,19 +96,19 @@ const VideoGridItems = ({
             }`}
             loading="lazy"
           />
-          <video
-            ref={videoRef}
-            muted={isVideoMuted}
-            playsInline
-            className={`block h-full object-cover absolute inset-0 transition-opacity duration-200 ${
-              isVideoPlaying ? "opacity-100 delay-200" : "opacity-0"
-            }`}
-            src={videoFile}
-          />
+          {isVideoPlaying && (
+            <video
+              ref={videoRef}
+              muted={isVideoMuted}
+              playsInline
+              className="block w-full h-full object-cover absolute inset-0 transition-opacity duration-200 opacity-100"
+              src={videoFile}
+            />
+          )}
           <div className="absolute bottom-1 right-1 bg-secondary-marginal-dark text-white text-sm px-1 py-0.5 rounded">
             {formatDuration(remainingDuration)}
           </div>
-        </a>
+        </Link>
         {isVideoPlaying && (
           <div>
             {isVideoMuted ? (
@@ -123,23 +129,23 @@ const VideoGridItems = ({
       </div>
 
       <div className="relative flex gap-2">
-        <a href={`/user/${owner.userName}`} className="flex-shrink-0">
+        <Link to={`/user/${owner.userName}`} className="flex-shrink-0">
           <img
             src={owner.avatar}
             className="object-cover rounded-full size-10"
             loading="lazy"
           />
-        </a>
+        </Link>
         <div className="flex flex-col w-[70%]">
-          <a href={`/watch?v=${_id}`} className="font-bold line-clamp-2">
+          <Link to={`/watch?v=${_id}`} className="font-bold line-clamp-2">
             {title}
-          </a>
-          <a
-            href={`/user/${owner.userName}`}
+          </Link>
+          <Link
+            to={`/user/${owner.userName}`}
             className="text-sm text-secondary-marginal-text"
           >
             {owner.fullName}
-          </a>
+          </Link>
           <div className="text-sm text-secondary-marginal-text">
             {VIEW_FORMATTER.format(views)} {pluralize(views, "View")} •{" "}
             {formatTimeAgo(new Date(createdAt))}

@@ -7,7 +7,6 @@ import {
 } from "@/slices/watchHistoryApiSlice";
 import WatchHistory from "@/components/WatchHistory";
 import { FaRegTrashAlt } from "react-icons/fa";
-import { useEffect } from "react";
 import { History as HistoryIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAppSelector } from "@/app/hooks";
@@ -31,12 +30,6 @@ const History = () => {
     await clearWatchHistory(null);
     refetchHistory();
   };
-
-  useEffect(() => {
-    if (isLoggedIn) {
-      refetchHistory();
-    }
-  }, [isLoggedIn]);
 
   if (!isLoggedIn) {
     return (

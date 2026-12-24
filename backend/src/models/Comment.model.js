@@ -26,6 +26,9 @@ const commentSchema = new mongoose.Schema(
   }
 );
 
+commentSchema.index({ video: 1, parentComment: 1, createdAt: -1 });
+commentSchema.index({ parentComment: 1, createdAt: 1 });
+
 commentSchema.plugin(mongooseAggregatePaginate);
 
 export const Comment = mongoose.model("Comment", commentSchema);

@@ -55,7 +55,13 @@ const publishVideo = asyncHandler(async (req, res, next) => {
   const { title, description, visibility } = req.body;
 
   let playlistIds = [];
-  playlistIds = JSON.parse(req.body.playlistIds || "[]");
+  if (req.body.playlistIds) {
+    try {
+      playlistIds = JSON.parse(req.body.playlistIds);
+    } catch (_err) {
+      return next(new ApiError(400, "Invalid playlistIds format"));
+    }
+  }
 
   if (!title) {
     return next(new ApiError(400, "title cannot be empty"));
@@ -70,14 +76,15 @@ const publishVideo = asyncHandler(async (req, res, next) => {
   const videoLocalPath = req?.files?.videoFile[0]?.path;
   const thumbnailLocalPath = req?.files?.thumbnail[0]?.path;
 
-  const video = await uploadOnCloudinary(videoLocalPath);
+  const [video, thumbnail] = await Promise.all([
+    uploadOnCloudinary(videoLocalPath),
+    uploadOnCloudinary(thumbnailLocalPath),
+  ]);
   if (!video) {
     return next(
       new ApiError(500, "something went wrong while uploading video")
     );
   }
-
-  const thumbnail = await uploadOnCloudinary(thumbnailLocalPath);
   if (!thumbnail) {
     return next(
       new ApiError(500, "something went wrong while uploading thumbnail")
@@ -645,9 +652,6 @@ const searchVideosAndChannels = asyncHandler(async (req, res, next) => {
               createdAt: -1,
             },
           },
-          {
-            $limit: 10,
-          },
         ],
         as: "videos",
       },
@@ -703,6 +707,9 @@ const searchVideosAndChannels = asyncHandler(async (req, res, next) => {
     { $limit: 1 },
   ];
 
+  const pageNum = Math.max(1, parseInt(page, 10) || 1);
+  const limitNum = Math.min(50, Math.max(1, parseInt(limit, 10) || 10));
+
   // Video search pipeline
   const videoPipeline = [
     { $match: { $text: { $search: query }, isPublished: true } },
@@ -716,16 +723,18 @@ const searchVideosAndChannels = asyncHandler(async (req, res, next) => {
       },
     },
     { $addFields: { owner: { $arrayElemAt: ["$owner", 0] } } },
-    { $skip: (parseInt(page) - 1) * parseInt(limit) },
-    { $limit: parseInt(limit) },
+    { $skip: (pageNum - 1) * limitNum },
+    { $limit: limitNum },
   ];
 
-  const [matchingChannel] = await User.aggregate(channelPipeline);
-  const videos = await Video.aggregate(videoPipeline);
-  const totalVideos = await Video.countDocuments({
-    $text: { $search: query },
-    isPublished: true,
-  });
+  const [[matchingChannel], videos, totalVideos] = await Promise.all([
+    User.aggregate(channelPipeline),
+    Video.aggregate(videoPipeline),
+    Video.countDocuments({
+      $text: { $search: query },
+      isPublished: true,
+    }),
+  ]);
 
   res.status(200).json(
     new ApiResponse(
@@ -742,6 +751,13 @@ const searchVideosAndChannels = asyncHandler(async (req, res, next) => {
   );
 });
 
+const ALLOWED_VIDEO_SORT_FIELDS = new Set([
+  "createdAt",
+  "views",
+  "duration",
+  "title",
+]);
+
 const getAllVideos = asyncHandler(async (req, res, next) => {
   const {
     sortBy = "createdAt",
@@ -749,7 +765,13 @@ const getAllVideos = asyncHandler(async (req, res, next) => {
     page = 1,
     sortType = -1,
   } = req.query;
-  // console.table([page, limit, query, sortBy, sortType, userId]);
+
+  const safeSortBy = ALLOWED_VIDEO_SORT_FIELDS.has(sortBy)
+    ? sortBy
+    : "createdAt";
+  const safeSortType = parseInt(sortType, 10) === 1 ? 1 : -1;
+  const pageNum = Math.max(1, parseInt(page, 10) || 1);
+  const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 12));
 
   const pipeline = [
     {
@@ -781,28 +803,29 @@ const getAllVideos = asyncHandler(async (req, res, next) => {
     },
     {
       $sort: {
-        [sortBy]: parseInt(sortType),
+        [safeSortBy]: safeSortType,
       },
     },
     {
-      $skip: (parseInt(page) - 1) * parseInt(limit),
+      $skip: (pageNum - 1) * limitNum,
     },
     {
-      $limit: parseInt(limit),
+      $limit: limitNum,
     },
   ].filter(Boolean);
 
-  const videos = await Video.aggregate(pipeline);
-
-  const totalVideos = await Video.countDocuments({ isPublished: true });
+  const [videos, totalVideos] = await Promise.all([
+    Video.aggregate(pipeline),
+    Video.countDocuments({ isPublished: true }),
+  ]);
 
   res.status(200).json(
     new ApiResponse(
       200,
       {
         videos,
-        currentPage: parseInt(page),
-        totalPages: Math.ceil(totalVideos / parseInt(limit)),
+        currentPage: pageNum,
+        totalPages: Math.ceil(totalVideos / limitNum),
         totalVideos,
       },
       "Videos fetched successfully"

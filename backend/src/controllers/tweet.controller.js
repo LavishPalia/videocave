@@ -240,22 +240,25 @@ const votePoll = asyncHandler(async (req, res, next) => {
     return next(new ApiError(404, "Poll option not found"));
   }
 
-  const userIdStr = req.user._id.toString();
+  const userId = req.user._id;
+  const userIdStr = userId.toString();
   const alreadyVotedTarget = targetOption.votes.some(
     (id) => id.toString() === userIdStr
   );
 
-  // Remove user's previous vote from all options
-  tweet.pollOptions.forEach((opt) => {
-    opt.votes = opt.votes.filter((id) => id.toString() !== userIdStr);
-  });
+  // Atomically remove user's previous vote from all options
+  await Tweet.updateOne(
+    { _id: tweetId },
+    { $pull: { "pollOptions.$[].votes": userId } }
+  );
 
-  // If clicking a different option, cast the vote; clicking same option toggles off
+  // If clicking a different option, atomically cast the vote; clicking same option toggles off
   if (!alreadyVotedTarget) {
-    targetOption.votes.push(req.user._id);
+    await Tweet.updateOne(
+      { _id: tweetId, "pollOptions._id": optionId },
+      { $addToSet: { "pollOptions.$.votes": userId } }
+    );
   }
-
-  await tweet.save();
 
   res.status(200).json(new ApiResponse(200, {}, "Vote recorded successfully"));
 });

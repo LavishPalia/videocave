@@ -30,4 +30,6 @@ const playlistSchema = new mongoose.Schema(
   }
 );
 
+playlistSchema.index({ owner: 1, updatedAt: -1 });
+
 export const Playlist = mongoose.model("Playlist", playlistSchema);

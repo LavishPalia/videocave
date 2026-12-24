@@ -56,4 +56,6 @@ const tweetSchema = new mongoose.Schema(
   }
 );
 
+tweetSchema.index({ owner: 1, createdAt: -1 });
+
 export const Tweet = mongoose.model("Tweet", tweetSchema);

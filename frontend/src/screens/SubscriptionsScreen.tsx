@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 
 import PageHeader from "@/components/PageHeader";
 import Sidebar from "@/components/Sidebar";
@@ -18,19 +18,12 @@ const SubscriptionsScreen = () => {
   const {
     data: latestVideos,
     isLoading,
-    refetch: refetchLatestVideos,
   } = useGetLatestVideoFromSubscribedChannelsQuery(user?._id, {
     skip: !isLoggedIn || !user?._id,
   });
 
-  const videoData = latestVideos?.data || [];
+  const videoData = useMemo(() => latestVideos?.data || [], [latestVideos?.data]);
   const noVideosFound = !isLoading && videoData.length === 0;
-
-  useEffect(() => {
-    if (isLoggedIn && user?._id) {
-      refetchLatestVideos();
-    }
-  }, [isLoggedIn, user?._id]);
 
   const renderedVideos = useMemo(
     () =>
