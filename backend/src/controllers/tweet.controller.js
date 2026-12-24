@@ -137,6 +137,7 @@ const getUserTweets = asyncHandler(async (req, res, next) => {
         from: "likes",
         localField: "_id",
         foreignField: "tweet",
+        pipeline: [{ $project: { _id: 0, likedBy: 1 } }],
         as: "likes",
       },
     },

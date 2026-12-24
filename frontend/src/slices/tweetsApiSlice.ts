@@ -7,6 +7,7 @@ export const tweetsApiSlice = apiSlice.injectEndpoints({
       query: (userId: string) => ({
         url: `${TWEETS_URL}/user/${userId}`,
       }),
+      providesTags: ["Tweet"],
     }),
 
     createTweet: builder.mutation({
@@ -41,6 +42,7 @@ export const tweetsApiSlice = apiSlice.injectEndpoints({
           body: formData,
         };
       },
+      invalidatesTags: ["Tweet"],
     }),
 
     votePoll: builder.mutation({
@@ -55,6 +57,7 @@ export const tweetsApiSlice = apiSlice.injectEndpoints({
         method: "POST",
         body: { optionId },
       }),
+      invalidatesTags: ["Tweet"],
     }),
 
     updateTweet: builder.mutation({
@@ -63,6 +66,7 @@ export const tweetsApiSlice = apiSlice.injectEndpoints({
         method: "PATCH",
         body: { content },
       }),
+      invalidatesTags: ["Tweet"],
     }),
 
     deleteTweet: builder.mutation({
@@ -70,6 +74,7 @@ export const tweetsApiSlice = apiSlice.injectEndpoints({
         url: `${TWEETS_URL}/${tweetId}`,
         method: "DELETE",
       }),
+      invalidatesTags: ["Tweet"],
     }),
   }),
 });

@@ -1,5 +1,4 @@
 // src/api/apiSlice.js
-import axios, { AxiosRequestConfig } from "axios";
 import { BASE_URL, USERS_URL } from "@/constants";
 import {
   BaseQueryFn,
@@ -102,7 +101,8 @@ const baseQueryWithReauth: BaseQueryFn<
   return result;
 };
 
-// Define the custom base query
+// Define the custom base query using native XMLHttpRequest for upload progress
+// (replaces axios to trim ~54 KB from the frontend bundle)
 export const fetchBaseQueryWithProgress = ({
   baseUrl,
 }: {
@@ -110,7 +110,7 @@ export const fetchBaseQueryWithProgress = ({
 }): BaseQueryFn<
   {
     url: string;
-    method: AxiosRequestConfig["method"];
+    method?: string;
     body?: any;
     headers?: Record<string, string>;
     onProgress?: (progress: number) => void;
@@ -119,43 +119,76 @@ export const fetchBaseQueryWithProgress = ({
   FetchBaseQueryError
 > => {
   return async (args, api, _extraOptions) => {
-    const { url, method, body, headers, onProgress } = args;
-
+    const { url, method = "POST", body, headers = {}, onProgress } = args;
     const state = api.getState() as RootState;
     const accessToken = state.auth.accessToken;
 
-    const source = axios.CancelToken.source();
+    return new Promise((resolve) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open(method.toUpperCase(), `${baseUrl}${url}`, true);
+      xhr.withCredentials = true;
 
-    try {
-      const response = await axios({
-        method,
-        url: `${baseUrl}${url}`,
-        data: body,
-        headers: {
-          ...headers,
-          Authorization: `Bearer ${accessToken}`,
-        },
-        cancelToken: source.token,
-        onUploadProgress: (progressEvent) => {
-          if (onProgress) {
-            const progress = Math.round(
-              (progressEvent.loaded * 100) / (progressEvent.total || 1)
-            );
-            onProgress(progress);
+      if (accessToken) {
+        xhr.setRequestHeader("Authorization", `Bearer ${accessToken}`);
+      }
+      for (const [key, value] of Object.entries(headers)) {
+        // Skip manual multipart Content-Type so the browser sets the boundary
+        if (
+          body instanceof FormData &&
+          key.toLowerCase() === "content-type" &&
+          value.toLowerCase().includes("multipart/form-data")
+        ) {
+          continue;
+        }
+        xhr.setRequestHeader(key, value);
+      }
+
+      if (onProgress) {
+        xhr.upload.onprogress = (event) => {
+          if (event.lengthComputable && event.total > 0) {
+            onProgress(Math.round((event.loaded * 100) / event.total));
           }
-        },
-      });
-      return { data: response.data };
-    } catch (error: any) {
-      return { error: error.response?.data || error.message };
-    }
+        };
+      }
+
+      xhr.onload = () => {
+        let parsed: any = null;
+        try {
+          parsed = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+        } catch (_err) {
+          parsed = xhr.responseText;
+        }
+
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve({ data: parsed });
+        } else {
+          resolve({
+            error: {
+              status: xhr.status,
+              data: parsed ?? xhr.statusText,
+            },
+          });
+        }
+      };
+
+      xhr.onerror = () => {
+        resolve({
+          error: {
+            status: "FETCH_ERROR",
+            error: "Network error during upload",
+          },
+        });
+      };
+
+      xhr.send(body);
+    });
   };
 };
 
 const dynamicBaseQuery: BaseQueryFn<
   {
     url: string;
-    method?: AxiosRequestConfig["method"]; // Optional here
+    method?: string;
     body?: any;
     headers?: Record<string, string>;
     useProgress?: boolean;
@@ -199,6 +232,7 @@ export const apiSlice = createApi({
     "Subscription",
     "Tweet",
     "Video",
+    "WatchHistory",
     "WatchLater",
   ],
   endpoints: (_builder) => ({}),

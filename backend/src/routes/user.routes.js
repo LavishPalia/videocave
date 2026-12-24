@@ -28,10 +28,36 @@ import {
   finishAccountCreation,
 } from "../controllers/user.controller.js";
 import { check, checkSchema } from "express-validator";
+import { rateLimit } from "express-rate-limit";
 
 const router = express.Router();
 
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: "Too many auth requests, please try again later.",
+    errors: [],
+  },
+});
+
+const emailLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: "Too many email requests, please try again later.",
+    errors: [],
+  },
+});
+
 router.route("/register/initial").post(
+  authLimiter,
   [
     check("email", "Please enter a valid email address").trim().isEmail(),
     check("fullName", "Full name must be between 3 to 50 characters long")
@@ -107,10 +133,13 @@ router.route("/register/complete").post(
   finishAccountCreation
 );
 
-router.route("/verify-email/:token").post(verifyEmail);
-router.route("/resend-verification-email").post(resendEmailVerification);
+router.route("/verify-email/:token").post(emailLimiter, verifyEmail);
+router
+  .route("/resend-verification-email")
+  .post(emailLimiter, resendEmailVerification);
 
 router.route("/login").post(
+  authLimiter,
   [
     check(
       "userName",
@@ -132,10 +161,10 @@ router
 // optionalVerifyToken: logout must still work after the access token expires;
 // the controller then falls back to the refresh token.
 router.route("/logout").post(optionalVerifyToken, logoutUser);
-router.route("/refresh-token").post(refreshAccessToken);
+router.route("/refresh-token").post(authLimiter, refreshAccessToken);
 
-router.route("/forgot-password").post(forgotPassword);
-router.route("/reset-password/:token").post(resetPassword);
+router.route("/forgot-password").post(emailLimiter, forgotPassword);
+router.route("/reset-password/:token").post(emailLimiter, resetPassword);
 
 router
   .route("/change-password")

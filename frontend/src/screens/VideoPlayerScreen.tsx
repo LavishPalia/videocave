@@ -12,16 +12,17 @@ import {
 } from "@/slices/videoApiSlice";
 import { formatTimeAgo } from "@/utils/formatTimeAgo";
 import { useEffect, useState } from "react";
-import { RiShareForwardLine } from "react-icons/ri";
-import { BiLike, BiDislike, BiSolidLike } from "react-icons/bi";
-
-import { HiDownload } from "react-icons/hi";
-
-import { FaCircleCheck } from "react-icons/fa6";
 import { Link, useSearchParams } from "react-router-dom";
-// import { FaEllipsisH } from "react-icons/fa";
 import { useToggleVideoLikesMutation } from "@/slices/likesApiSlice";
-import { Bell, BellRing } from "lucide-react";
+import {
+  Bell,
+  BellRing,
+  CheckCircle2,
+  Download,
+  Forward,
+  ThumbsDown,
+  ThumbsUp,
+} from "lucide-react";
 import { useToggleSubscriptionMutation } from "@/slices/subscriptionsApiSlice";
 import { toast } from "react-toastify";
 import { useGetPlaylistByIdQuery } from "@/slices/playlistApiSlice";
@@ -225,7 +226,7 @@ const VideoPlayerScreen = () => {
                         >
                           {video?.data?.owner.fullName}
                         </Link>
-                        <FaCircleCheck size={13} className="flex-shrink-0 text-muted-foreground" />
+                        <CheckCircle2 size={13} className="flex-shrink-0 text-muted-foreground" />
                       </span>
                       <p className="text-xs text-muted-foreground">
                         {subscribersCount}{" "}
@@ -280,9 +281,9 @@ const VideoPlayerScreen = () => {
                           disabled={isTogglingLike}
                         >
                           {isLiked ? (
-                            <BiSolidLike size={18} className="text-sky-500" />
+                            <ThumbsUp size={18} className="text-sky-500 fill-sky-500" />
                           ) : (
-                            <BiLike size={18} />
+                            <ThumbsUp size={18} />
                           )}
                           <span>{video?.data?.likes}</span>
                         </Button>
@@ -295,7 +296,7 @@ const VideoPlayerScreen = () => {
                             variant="ghost"
                             className="flex items-center h-9 gap-1.5 px-3.5 text-sm font-medium rounded-full rounded-r-none hover:bg-black/10 dark:hover:bg-white/10"
                           >
-                            <BiLike size={18} />
+                            <ThumbsUp size={18} />
                             <span>{video?.data?.likes}</span>
                           </Button>
                         </SignInPopover>
@@ -308,7 +309,7 @@ const VideoPlayerScreen = () => {
                           variant="ghost"
                           className="flex items-center h-9 px-3 rounded-full rounded-l-none hover:bg-black/10 dark:hover:bg-white/10"
                         >
-                          <BiDislike size={18} />
+                          <ThumbsDown size={18} />
                         </Button>
                       ) : (
                         <SignInPopover
@@ -319,7 +320,7 @@ const VideoPlayerScreen = () => {
                             variant="ghost"
                             className="flex items-center h-9 px-3 rounded-full rounded-l-none hover:bg-black/10 dark:hover:bg-white/10"
                           >
-                            <BiDislike size={18} />
+                            <ThumbsDown size={18} />
                           </Button>
                         </SignInPopover>
                       )}
@@ -330,7 +331,7 @@ const VideoPlayerScreen = () => {
                       onClick={handleShare}
                       className="flex items-center justify-center h-9 gap-1.5 px-3.5 text-sm font-medium rounded-full bg-muted/90 dark:bg-zinc-800/90 hover:bg-black/10 dark:hover:bg-white/10"
                     >
-                      <RiShareForwardLine size={18} />
+                      <Forward size={18} />
                       <span className="hidden sm:inline">Share</span>
                     </Button>
                     <Button
@@ -338,7 +339,7 @@ const VideoPlayerScreen = () => {
                       onClick={handleDownload}
                       className="flex items-center justify-center h-9 gap-1.5 px-3.5 text-sm font-medium rounded-full bg-muted/90 dark:bg-zinc-800/90 hover:bg-black/10 dark:hover:bg-white/10"
                     >
-                      <HiDownload size={18} />
+                      <Download size={18} />
                       <span className="hidden sm:inline">Download</span>
                     </Button>
                   </div>

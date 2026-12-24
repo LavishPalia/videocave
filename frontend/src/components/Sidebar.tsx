@@ -6,17 +6,17 @@ import {
   Clock,
   History,
   Home,
+  ListVideo,
   PlaySquare,
+  ThumbsUp,
 } from "lucide-react";
 
 import { Children, ElementType, ReactNode, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import Button, { buttonStyles } from "./Button";
 import { twMerge } from "tailwind-merge";
-import { BiLike } from "react-icons/bi";
 import { useGetUserSubscriptionsQuery } from "@/slices/subscriptionsApiSlice";
 import { useAppDispatch, useAppSelector } from "@/app/hooks";
-import { BiSolidPlaylist } from "react-icons/bi";
 import { useSidebarContext } from "@/contexts/SidebarContext";
 import { PageHeaderFirstSection } from "./PageHeader";
 import { saveUserSubscriptions } from "@/slices/subscriptionsSlice";
@@ -79,13 +79,13 @@ const Sidebar = () => {
           isActive={currentPath === "/history"}
         />
         <SmallSiderbarItem
-          Icon={BiLike}
+          Icon={ThumbsUp}
           url="/playlist?list=LL"
           title="Liked Videos"
           isActive={currentPath === "/playlist?list=LL"}
         />
         <SmallSiderbarItem
-          Icon={BiSolidPlaylist}
+          Icon={ListVideo}
           url="/playlists"
           title="Playlists"
           isActive={currentPath === "/playlists"}
@@ -138,7 +138,7 @@ const Sidebar = () => {
             isActive={currentPath === "/history"}
           />
           <LargeSidebarItem
-            Icon={BiSolidPlaylist}
+            Icon={ListVideo}
             title="Playlists"
             url="/playlists"
             isActive={currentPath === "/playlists"}
@@ -156,7 +156,7 @@ const Sidebar = () => {
             isActive={currentPath === "/playlist?list=WL"}
           />
           <LargeSidebarItem
-            Icon={BiLike}
+            Icon={ThumbsUp}
             title="Liked Videos"
             url="/playlist?list=LL"
             isActive={currentPath === "/playlist?list=LL"}

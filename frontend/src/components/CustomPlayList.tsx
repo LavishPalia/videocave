@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { RiArrowDownSLine, RiArrowUpSLine } from "react-icons/ri";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { formatDuration } from "@/utils/formatDuration";
 import Button from "./Button";
 
@@ -78,7 +78,7 @@ const CustomPlaylist = ({ playlist, queryParams }: PlaylistProps) => {
               className="absolute top-1 right-1"
               onClick={toggleCollapse}
             >
-              <RiArrowDownSLine size={24} />
+              <ChevronDown size={24} />
             </Button>
           </div>
         </header>
@@ -99,7 +99,7 @@ const CustomPlaylist = ({ playlist, queryParams }: PlaylistProps) => {
               className="absolute right-1 top-1"
               onClick={toggleCollapse}
             >
-              <RiArrowUpSLine size={24} />
+              <ChevronUp size={24} />
             </Button>
           </div>
         </header>

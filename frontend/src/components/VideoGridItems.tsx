@@ -1,7 +1,6 @@
 import { formatDuration } from "@/utils/formatDuration";
 import { formatTimeAgo } from "@/utils/formatTimeAgo";
-import { GoUnmute } from "react-icons/go";
-import { BiVolumeMute } from "react-icons/bi";
+import { Volume2, VolumeX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import VideoOptionsMenu from "./dropdowns/VideoOptionsMenu";
@@ -112,13 +111,13 @@ const VideoGridItems = ({
         {isVideoPlaying && (
           <div>
             {isVideoMuted ? (
-              <BiVolumeMute
+              <VolumeX
                 className="absolute p-[6px] rounded-full cursor-pointer top-4 right-1 bg-secondary-marginal-dark text-secondary-marginal"
                 size={28}
                 onClick={() => setIsVideoMuted(false)}
               />
             ) : (
-              <GoUnmute
+              <Volume2
                 className="absolute p-[6px] rounded-full cursor-pointer top-4 right-1 bg-secondary-marginal-dark text-secondary-marginal"
                 size={28}
                 onClick={() => setIsVideoMuted(true)}

@@ -9,6 +9,7 @@ export const likesApiSlice = apiSlice.injectEndpoints({
         url: `${LIKES_URL}/toggle/v/${videoId}`,
         method: "POST",
       }),
+      invalidatesTags: ["Like", "Video"],
     }),
 
     // request to backend to toggle comment like
@@ -17,6 +18,7 @@ export const likesApiSlice = apiSlice.injectEndpoints({
         url: `${LIKES_URL}/toggle/c/${commentId}`,
         method: "POST",
       }),
+      invalidatesTags: ["Comment"],
     }),
 
     // request to backend to toggle tweet/community post like
@@ -25,6 +27,7 @@ export const likesApiSlice = apiSlice.injectEndpoints({
         url: `${LIKES_URL}/toggle/t/${tweetId}`,
         method: "POST",
       }),
+      invalidatesTags: ["Tweet"],
     }),
 
     // liked videos of a user
@@ -32,6 +35,7 @@ export const likesApiSlice = apiSlice.injectEndpoints({
       query: () => ({
         url: `${LIKES_URL}/videos`,
       }),
+      providesTags: ["Like"],
     }),
   }),
 });

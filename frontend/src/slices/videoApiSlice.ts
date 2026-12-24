@@ -8,6 +8,7 @@ export const videosApiSlice = apiSlice.injectEndpoints({
       query: ({ page = 1, limit = 10 }) => ({
         url: `${VIDEOS_URL}?page=${page}&limit=${limit}&sortBy=createdAt&sortType=-1`,
       }),
+      providesTags: ["Video"],
     }),
 
     // request to backend to get a single video
@@ -15,6 +16,7 @@ export const videosApiSlice = apiSlice.injectEndpoints({
       query: (videoId) => ({
         url: `${VIDEOS_URL}/${videoId}`,
       }),
+      providesTags: ["Video"],
     }),
 
     // request to backend to get published videos for a channel
@@ -22,6 +24,7 @@ export const videosApiSlice = apiSlice.injectEndpoints({
       query: ({ userId, sortBy = "latest", sortType = "desc" }) => ({
         url: `${VIDEOS_URL}/u/${userId}/published?sortBy=${sortBy}&sortType=${sortType}`,
       }),
+      providesTags: ["Video"],
     }),
 
     getVideosDataByChannel: builder.query({
@@ -46,7 +49,6 @@ export const videosApiSlice = apiSlice.injectEndpoints({
           url: VIDEOS_URL,
           method: "POST",
           body: formData,
-          headers: { "Content-Type": "multipart/form-data" },
           useProgress: true, // Activate progress tracking
           onProgress, // Pass the progress callback
         };
@@ -60,7 +62,9 @@ export const videosApiSlice = apiSlice.injectEndpoints({
 
         formData.append("title", data.title);
         formData.append("description", data.description);
-        formData.append("thumbnail", data.thumbnail);
+        if (data.thumbnail instanceof File) {
+          formData.append("thumbnail", data.thumbnail);
+        }
         formData.append("playlistIds", JSON.stringify(data.playlistIds)); // Convert array to JSON string
         formData.append("visibility", data.visibility);
 
@@ -84,6 +88,7 @@ export const videosApiSlice = apiSlice.injectEndpoints({
         url: `${VIDEOS_URL}/${videoId}`,
         method: "DELETE",
       }),
+      invalidatesTags: ["Video", "Playlist", "Like"],
     }),
 
     togglePublishStatus: builder.mutation({
@@ -91,6 +96,7 @@ export const videosApiSlice = apiSlice.injectEndpoints({
         url: `${VIDEOS_URL}/toggle/publish/${videoId}`,
         method: "PATCH",
       }),
+      invalidatesTags: ["Video"],
     }),
   }),
 });

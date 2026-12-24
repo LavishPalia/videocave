@@ -4,11 +4,10 @@ import Sidebar from "@/components/Sidebar";
 import { useSearchVideosAndChannelsQuery } from "@/slices/videoApiSlice";
 import { formatDuration } from "@/utils/formatDuration";
 import { VIEW_FORMATTER } from "@/components/VideoGridItems";
-import { FaCircleCheck } from "react-icons/fa6";
 import { formatTimeAgo } from "@/utils/formatTimeAgo";
 import { Button } from "@/components/ui/button";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Bell, BellRing } from "lucide-react";
+import { Bell, BellRing, CheckCircle2 } from "lucide-react";
 import { useToggleSubscriptionMutation } from "@/slices/subscriptionsApiSlice";
 import { toast } from "react-toastify";
 import { saveUserSubscriptions } from "@/slices/subscriptionsSlice";
@@ -98,7 +97,7 @@ const SearchScreen = () => {
       <Link to={`/user/${channel.userName}`} className="flex flex-col gap-1">
         <div className="flex items-center gap-2">
           <p className="text-xl tracking-wide">{channel.fullName}</p>
-          <FaCircleCheck className="size-2 md:size-4" />
+          <CheckCircle2 className="size-2 md:size-4" />
         </div>
 
         <div className="flex gap-1 text-[13px] text-secondary-marginal-text">
@@ -185,7 +184,7 @@ const SearchScreen = () => {
               className="object-cover object-center rounded-full size-7 shrink-0"
             />
             <p className="truncate">{video.owner?.fullName || channel.fullName}</p>
-            <FaCircleCheck className="size-3 shrink-0" />
+            <CheckCircle2 className="size-3 shrink-0" />
           </a>
           <div className="mt-2 text-xs break-words line-clamp-2 md:text-sm text-secondary-marginal-text">
             {video.description}
@@ -239,7 +238,7 @@ const SearchScreen = () => {
               className="object-cover object-center rounded-full size-7 shrink-0"
             />
             <p className="truncate">{video.owner?.fullName}</p>
-            <FaCircleCheck className="size-3 shrink-0" />
+            <CheckCircle2 className="size-3 shrink-0" />
           </a>
           <div className="mt-2 text-xs break-words line-clamp-2 md:text-sm text-secondary-marginal-text">
             {video.description}

@@ -1,6 +1,7 @@
 import express from "express";
 import cookieParser from "cookie-parser";
 import cors from "cors";
+import helmet from "helmet";
 import errorHandler from "./middlewares/error.middleware.js";
 import requestLogger from "./middlewares/requestLogger.middleware.js";
 import { cleanupTempFiles } from "./middlewares/multer.middleware.js";
@@ -33,6 +34,12 @@ const corsOptions = {
   allowedHeaders: ["Content-Type", "Authorization", "x-csrf-token"],
 };
 
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+  })
+);
+
 app.use(cors(corsOptions));
 
 app.options("*", cors(corsOptions));
@@ -63,6 +70,10 @@ app.use("/api/v1/playlists", playlistRouter);
 app.use("/api/v1/likes", likeRouter);
 app.use("/api/v1/comments", commentRouter);
 app.use("/api/v1/tweets", tweetRouter);
+
+app.use((_req, res) => {
+  res.status(404).json({ success: false, error: "Route not found", errors: [] });
+});
 
 app.use(errorHandler);
 

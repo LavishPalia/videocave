@@ -1,7 +1,7 @@
 import { formatDuration } from "@/utils/formatDuration";
 import { formatTimeAgo } from "@/utils/formatTimeAgo";
 import { VIEW_FORMATTER } from "@/components/VideoGridItems";
-import { FaCircleCheck } from "react-icons/fa6";
+import { CheckCircle2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import VideoOptionsMenu from "./dropdowns/VideoOptionsMenu";
 import { pluralize } from "@/utils/pluralize";
@@ -73,7 +73,7 @@ const SuggestedVideos: React.FC<SuggestedVideosProps> = ({
               className="flex items-center gap-1 text-sm text-secondary-marginal-text"
             >
               {item.owner.fullName}
-              <FaCircleCheck size={12} className="hidden sm:inline" />
+              <CheckCircle2 size={12} className="hidden sm:inline" />
             </Link>
             <div className="mt-1 text-xs sm:text-sm text-secondary-marginal-text sm:mt-0">
               {VIEW_FORMATTER.format(item.views)} {pluralize(item.views, "View")} •{" "}

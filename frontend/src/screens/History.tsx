@@ -6,8 +6,7 @@ import {
   useGetWatchHistoryQuery,
 } from "@/slices/watchHistoryApiSlice";
 import WatchHistory from "@/components/WatchHistory";
-import { FaRegTrashAlt } from "react-icons/fa";
-import { History as HistoryIcon } from "lucide-react";
+import { History as HistoryIcon, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAppSelector } from "@/app/hooks";
 import AuthGateEmptyState from "@/components/AuthGateEmptyState";
@@ -68,7 +67,7 @@ const History = () => {
                 className="flex items-center gap-3 text-base rounded-3xl md:ml-4 xl:mt-12 xl:ml-0"
                 onClick={handleClearHistory}
               >
-                <FaRegTrashAlt />
+                <Trash2 />
                 <p>Clear watch history</p>
               </Button>
             </div>
