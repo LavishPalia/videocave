@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import {
   EllipsisVertical,
   Globe,
@@ -185,20 +186,20 @@ const PlaylistsScreen = () => {
                     key={playlist._id}
                     className="flex flex-col rounded-lg"
                   >
-                    <a href={watchUrl} className="block overflow-hidden rounded-xl bg-muted">
+                    <Link to={watchUrl} className="block overflow-hidden rounded-xl bg-muted">
                       <img
                         src={firstVideo?.thumbnail || NoThumbnail}
                         alt={playlist.name}
                         className="object-cover w-full h-full aspect-video"
                         loading="lazy"
                       />
-                    </a>
+                    </Link>
                     <div className="relative py-2">
-                      <a href={watchUrl}>
+                      <Link to={watchUrl}>
                         <h2 className="text-base font-bold text-foreground line-clamp-2 max-w-[80%] hover:text-[var(--brand,#0ea5e9)] transition-colors">
                           {playlist.name}
                         </h2>
-                      </a>
+                      </Link>
                       <div className="flex flex-wrap items-center gap-2 my-2">
                         <span
                           className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium rounded ${

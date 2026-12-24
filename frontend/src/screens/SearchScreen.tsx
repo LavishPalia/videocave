@@ -7,7 +7,7 @@ import { VIEW_FORMATTER } from "@/components/VideoGridItems";
 import { FaCircleCheck } from "react-icons/fa6";
 import { formatTimeAgo } from "@/utils/formatTimeAgo";
 import { Button } from "@/components/ui/button";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Bell, BellRing } from "lucide-react";
 import { useToggleSubscriptionMutation } from "@/slices/subscriptionsApiSlice";
 import { toast } from "react-toastify";
@@ -95,7 +95,7 @@ const SearchScreen = () => {
         className="object-cover object-center rounded-full w-36 aspect-square"
       />
 
-      <a href={`/user/${channel.userName}`} className="flex flex-col gap-1">
+      <Link to={`/user/${channel.userName}`} className="flex flex-col gap-1">
         <div className="flex items-center gap-2">
           <p className="text-xl tracking-wide">{channel.fullName}</p>
           <FaCircleCheck className="size-2 md:size-4" />
@@ -105,7 +105,7 @@ const SearchScreen = () => {
           <p className="">@{channel.userName} • </p>
           <p>{channel.subscriberCount} {pluralize(channel.subscriberCount, "Subscriber")}</p>
         </div>
-      </a>
+      </Link>
       {/* <p className="text-sm text-gray-600">
         {channel.subscriberCount} subscribers
       </p> */}

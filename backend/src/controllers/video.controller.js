@@ -9,6 +9,8 @@ import { Video } from "../models/Video.model.js";
 import { User } from "../models/User.model.js";
 import mongoose, { isValidObjectId } from "mongoose";
 import { Playlist } from "../models/Playlist.model.js";
+import { Like } from "../models/Like.model.js";
+import { Comment } from "../models/Comment.model.js";
 import { authorizedOwner } from "./playlist.controller.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 
@@ -595,18 +597,33 @@ const deleteVideo = asyncHandler(async (req, res, next) => {
       )
     );
   }
-  // delete video and thumbnail from cloudinary before deleting the document from DB
-  if (video.videoFile?.includes("cloudinary")) {
-    await deleteFromCloudinary(video.videoFile, "video");
-  }
-  if (video.thumbnail?.includes("cloudinary")) {
-    await deleteFromCloudinary(video.thumbnail, "image");
-  }
-
   const deletedVideo = await Video.findByIdAndDelete(videoId);
 
   if (!deletedVideo) {
-    return next(new ApiError(500, `video with id ${videoId} does not exist`));
+    return next(new ApiError(404, `video with id ${videoId} does not exist`));
+  }
+
+  // Cascade cleanup of dangling references in DB
+  await Promise.all([
+    Like.deleteMany({ video: videoId }),
+    Comment.deleteMany({ video: videoId }),
+    Playlist.updateMany({ videos: videoId }, { $pull: { videos: videoId } }),
+    User.updateMany(
+      { $or: [{ watchHistory: videoId }, { watchLater: videoId }] },
+      { $pull: { watchHistory: videoId, watchLater: videoId } }
+    ),
+  ]);
+
+  // Delete media assets from Cloudinary after DB delete commits
+  const mediaDeletions = [];
+  if (deletedVideo.videoFile?.includes("cloudinary")) {
+    mediaDeletions.push(deleteFromCloudinary(deletedVideo.videoFile, "video"));
+  }
+  if (deletedVideo.thumbnail?.includes("cloudinary")) {
+    mediaDeletions.push(deleteFromCloudinary(deletedVideo.thumbnail, "image"));
+  }
+  if (mediaDeletions.length > 0) {
+    await Promise.all(mediaDeletions);
   }
 
   // console.log("Deleted video data: \n", deletedVideo);
