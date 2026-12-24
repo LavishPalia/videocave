@@ -45,7 +45,7 @@ export function UserDropdownMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-64 p-2 mx-8">
         <DropdownMenuGroup>
-          <a href={`/user/${user?.userName}`} className="flex gap-2 mt-2 mb-4">
+          <Link to={`/user/${user?.userName}`} className="flex gap-2 mt-2 mb-4">
             <img
               src={user?.avatar}
               alt={user?.fullName}
@@ -56,7 +56,7 @@ export function UserDropdownMenu({
               <p className="text-lg">{user?.fullName}</p>
               <p className="text-sm">@{user?.userName}</p>
             </div>
-          </a>
+          </Link>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem className="cursor-pointer" onSelect={logout}>

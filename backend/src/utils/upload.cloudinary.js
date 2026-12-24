@@ -7,36 +7,49 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
+const safeUnlink = (filePath) => {
+  if (!filePath) return;
+  try {
+    if (fs.existsSync(filePath)) {
+      fs.unlinkSync(filePath);
+    }
+  } catch (unlinkErr) {
+    console.error("Failed to remove temp file:", filePath, unlinkErr);
+  }
+};
+
 const uploadOnCloudinary = async (localFilePath) => {
   if (!localFilePath) return null;
   try {
     const fileMetaData = await cloudinary.uploader.upload(localFilePath, {
       resource_type: "auto",
     });
-    // console.log(fileMetaData.public_id);
 
-    // run code after successful file upload
-    fs.unlinkSync(localFilePath);
-    return fileMetaData; // practically only url is required in frontend
+    safeUnlink(localFilePath);
+    return fileMetaData;
   } catch (err) {
-    fs.unlinkSync(localFilePath); // remove the locally saved file as the upload operation has failed
-    console.log(err);
+    safeUnlink(localFilePath);
+    console.error("Cloudinary upload failed:", err);
     return null;
   }
 };
 
 const deleteFromCloudinary = async (url, resourceType = "image") => {
-  if (!url) {
+  if (!url || typeof url !== "string") {
     return null;
   }
 
-  const resourcePublicId = url.split("/").pop().split(".")[0];
+  try {
+    const resourcePublicId = url.split("/").pop().split(".")[0];
+    if (!resourcePublicId) return null;
 
-  const response = await cloudinary.uploader.destroy(resourcePublicId, {
-    resource_type: resourceType,
-  });
-
-  console.log("42, deleteFromCloudinaryResponse", response);
+    return await cloudinary.uploader.destroy(resourcePublicId, {
+      resource_type: resourceType,
+    });
+  } catch (err) {
+    console.error("Cloudinary delete failed:", err);
+    return null;
+  }
 };
 
 export { uploadOnCloudinary, deleteFromCloudinary };

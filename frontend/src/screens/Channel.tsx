@@ -1,7 +1,7 @@
 import { Bell, BellRing, Loader2 } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
 import Sidebar from "@/components/Sidebar";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import {
   useGetCurrentUserQuery,
   useGetUserChannelDetailsQuery,
@@ -307,14 +307,14 @@ const Channel = () => {
                         }) => (
                           <div className="w-full mb-2" key={video._id}>
                             <div className="relative aspect-video">
-                              <a href={`/watch?v=${video._id}`}>
+                              <Link to={`/watch?v=${video._id}`}>
                                 <img
                                   src={video.thumbnail}
                                   alt={video.title}
                                   className="object-cover object-center w-full h-full rounded-lg"
                                   loading="lazy"
                                 />
-                              </a>
+                              </Link>
 
                               <div className="absolute bottom-1 right-1 bg-secondary-marginal-dark text-white text-sm px-1 py-0.5 rounded">
                                 {formatDuration(video.duration)}
@@ -322,12 +322,12 @@ const Channel = () => {
                             </div>
 
                             <div className="mt-2">
-                              <a
-                                href={`/watch?v=${video._id}`}
+                              <Link
+                                to={`/watch?v=${video._id}`}
                                 className="text-sm font-bold line-clamp-2 md:text-base"
                               >
                                 {video.title}
-                              </a>
+                              </Link>
                               <div className="mt-1 text-xs md:text-sm text-secondary-marginal-text">
                                 {VIEW_FORMATTER.format(video.views)} {pluralize(video.views, "View")} •{" "}
                                 {formatTimeAgo(new Date(video.createdAt))}
