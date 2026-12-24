@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { CheckCircle, XCircle } from "lucide-react";
 import { useVerifyEmailMutation } from "../slices/usersApiSlice";
@@ -15,8 +15,17 @@ const EmailVerificationConfirmation: React.FC = () => {
   >("pending");
 
   const [verifyEmail] = useVerifyEmailMutation();
+  const hasVerifiedRef = useRef(false);
 
   useEffect(() => {
+    if (!token) {
+      setVerificationStatus("error");
+      return;
+    }
+
+    if (hasVerifiedRef.current) return;
+    hasVerifiedRef.current = true;
+
     const performVerification = async () => {
       try {
         const result = await verifyEmail(token).unwrap();
@@ -25,13 +34,16 @@ const EmailVerificationConfirmation: React.FC = () => {
 
         setVerificationStatus("success");
       } catch (error: any) {
-        console.error("Email verification failed:", error.data.error);
+        console.error(
+          "Email verification failed:",
+          error?.data?.error ?? error?.message ?? error
+        );
         setVerificationStatus("error");
       }
     };
 
     performVerification();
-  }, [token, verifyEmail]);
+  }, [token, verifyEmail, dispatch]);
 
   useEffect(() => {
     if (verificationStatus === "success") {
@@ -79,7 +91,7 @@ const EmailVerificationConfirmation: React.FC = () => {
           Your account has been successfully verified.
         </p>
         <p className="text-gray-400">
-          Redirecting to Profile screen in {countdown} seconds...
+          Redirecting to Login screen in {countdown} seconds...
         </p>
       </div>
     </div>

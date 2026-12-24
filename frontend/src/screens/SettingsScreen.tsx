@@ -81,9 +81,14 @@ const SettingsScreen = () => {
   useEffect(() => {
     return () => {
       if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+    };
+  }, [avatarPreview]);
+
+  useEffect(() => {
+    return () => {
       if (coverPreview) URL.revokeObjectURL(coverPreview);
     };
-  }, [avatarPreview, coverPreview]);
+  }, [coverPreview]);
 
   if (!isLoggedIn) {
     return (

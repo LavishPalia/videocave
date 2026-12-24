@@ -17,6 +17,7 @@ import "react-toastify/dist/ReactToastify.css";
 import { useForm } from "react-hook-form";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useObjectUrl } from "@/hooks/useObjectUrl";
 
 interface VideoUploadFormData {
   title: string;
@@ -28,10 +29,10 @@ interface VideoUploadFormData {
 export function VideoUploadModel() {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [showUploadProgress, setShowUploadProgress] = useState(false);
-  const [uploadedData, setUploadedData] = useState<{
-    title: string;
-    thumbnailUrl: string;
-  } | null>(null);
+  const [uploadedTitle, setUploadedTitle] = useState("");
+  const [uploadedThumbnailFile, setUploadedThumbnailFile] =
+    useState<File | null>(null);
+  const uploadedThumbnailUrl = useObjectUrl(uploadedThumbnailFile);
 
   const navigate = useNavigate();
 
@@ -57,11 +58,8 @@ export function VideoUploadModel() {
       thumbnail: thumbnailFile,
     };
 
-    const thumbnailUrl = thumbnailFile && URL.createObjectURL(thumbnailFile);
-    setUploadedData({
-      title: data.title,
-      thumbnailUrl: thumbnailUrl as string,
-    });
+    setUploadedTitle(data.title);
+    setUploadedThumbnailFile(thumbnailFile);
 
     setShowUploadProgress(true);
     try {
@@ -73,6 +71,7 @@ export function VideoUploadModel() {
       if (response.success) {
         setUploadProgress(100);
         setShowUploadProgress(false);
+        setUploadedThumbnailFile(null);
 
         reset({
           title: "",
@@ -87,10 +86,11 @@ export function VideoUploadModel() {
     } catch (err: any) {
       console.error(err);
       toast.error(
-        `${err?.data?.error}` ||
+        err?.data?.error ||
           "Something went wrong during upload, please try after sometime"
       );
       setShowUploadProgress(false);
+      setUploadedThumbnailFile(null);
     }
   };
 
@@ -114,10 +114,10 @@ export function VideoUploadModel() {
             </h1>
 
             {/* Video Thumbnail */}
-            {uploadedData?.thumbnailUrl && (
+            {uploadedThumbnailUrl && (
               <div className="flex justify-center w-full">
                 <img
-                  src={uploadedData.thumbnailUrl}
+                  src={uploadedThumbnailUrl}
                   alt="Video Thumbnail"
                   className="object-cover object-center h-48 rounded-md aspect-video"
                 />
@@ -125,9 +125,9 @@ export function VideoUploadModel() {
             )}
 
             {/* Video Title */}
-            {uploadedData?.title && (
+            {uploadedTitle && (
               <p className="mx-auto mt-4 text-lg font-semibold text-center text-gray-300 max-w-96">
-                {uploadedData.title}
+                {uploadedTitle}
               </p>
             )}
 
@@ -204,19 +204,19 @@ export function VideoUploadModel() {
                     accept="video/*"
                     {...register("videoFile", {
                       required: "Video file is required",
-                    })}
-                    onChange={(e) => {
-                      const fileList = e.target.files;
-                      if (fileList && fileList[0]) {
-                        const file = fileList[0];
-                        if (file.size > 100 * 1024 * 1024) {
-                          toast.error(
-                            "File size exceeds 100 MB. Please select a smaller video."
-                          );
-                          e.target.value = ""; // Reset the file input
+                      onChange: (e) => {
+                        const fileList = e.target.files;
+                        if (fileList && fileList[0]) {
+                          const file = fileList[0];
+                          if (file.size > 100 * 1024 * 1024) {
+                            toast.error(
+                              "File size exceeds 100 MB. Please select a smaller video."
+                            );
+                            e.target.value = ""; // Reset the file input
+                          }
                         }
-                      }
-                    }}
+                      },
+                    })}
                   />
 
                   {errors.videoFile && (
@@ -234,19 +234,19 @@ export function VideoUploadModel() {
                     accept="image/*"
                     {...register("thumbnail", {
                       required: "Thumbnail is required",
-                    })}
-                    onChange={(e) => {
-                      const fileList = e.target.files;
-                      if (fileList && fileList[0]) {
-                        const file = fileList[0];
-                        if (file.size > 6 * 1024 * 1024) {
-                          toast.error(
-                            "File size exceeds 6 MB. Please select a smaller thumbnail."
-                          );
-                          e.target.value = ""; // Reset the file input
+                      onChange: (e) => {
+                        const fileList = e.target.files;
+                        if (fileList && fileList[0]) {
+                          const file = fileList[0];
+                          if (file.size > 6 * 1024 * 1024) {
+                            toast.error(
+                              "File size exceeds 6 MB. Please select a smaller thumbnail."
+                            );
+                            e.target.value = ""; // Reset the file input
+                          }
                         }
-                      }
-                    }}
+                      },
+                    })}
                   />
 
                   {errors.thumbnail && (

@@ -45,24 +45,31 @@ const CustomPlaylist = ({ playlist, queryParams }: PlaylistProps) => {
     }
   }, [playlist, queryParams]);
 
+  const videos = playlist?.data?.videos ?? [];
+  const currentIndex = Number(queryParams.index);
+  const currentVideo =
+    currentIndex >= 1 && currentIndex <= videos.length
+      ? videos[currentIndex - 1]
+      : undefined;
+  const nextVideo =
+    currentIndex >= 0 && currentIndex < videos.length
+      ? videos[currentIndex]
+      : undefined;
+
   return (
     <div className="mx-4 mb-4 border rounded-lg">
       {isCollapsed ? (
         <header className="relative px-2 py-2 bg-[#0f1f24] shadow-md">
           <h1 className="w-[85%] line-clamp-1 text-[16px] font-bold">
-            {Number(queryParams.index) >= playlist?.data.videos?.length!
-              ? "End of Playlist"
-              : `Next: ${
-                  playlist?.data.videos[Number(queryParams.index)].title
-                }`}
+            {!nextVideo ? "End of Playlist" : `Next: ${nextVideo.title}`}
           </h1>
           <div className="flex gap-2 text-[12px] mt-1 ">
-            <a href={`/playlist?list=${playlist?.data._id}`}>
-              {playlist?.data.name}
+            <a href={`/playlist?list=${playlist?.data?._id}`}>
+              {playlist?.data?.name}
             </a>
             -
             <p>
-              {queryParams.index} / {playlist?.data.videos.length}
+              {queryParams.index} / {videos.length}
             </p>
             <Button
               variant="ghost"
@@ -76,22 +83,14 @@ const CustomPlaylist = ({ playlist, queryParams }: PlaylistProps) => {
         </header>
       ) : (
         <header className="relative px-2 py-2 bg-[#202021] shadow-md">
-          <h1 className="text-xl">{playlist?.data.name}</h1>
+          <h1 className="text-xl">{playlist?.data?.name}</h1>
           <div className="flex gap-2 text-[12px] ">
-            <a
-              href={`/user/${
-                playlist?.data.videos[Number(queryParams.index) - 1]?.owner
-                  .userName
-              }`}
-            >
-              {
-                playlist?.data.videos[Number(queryParams.index) - 1]?.owner
-                  .fullName
-              }
+            <a href={`/user/${currentVideo?.owner?.userName ?? ""}`}>
+              {currentVideo?.owner?.fullName}
             </a>
             -
             <p>
-              {queryParams.index} / {playlist?.data.videos.length}
+              {queryParams.index} / {videos.length}
             </p>
             <Button
               variant="ghost"
@@ -110,7 +109,7 @@ const CustomPlaylist = ({ playlist, queryParams }: PlaylistProps) => {
           isCollapsed ? "max-h-0 hidden" : "max-h-[380px]"
         }`}
       >
-        {playlist?.data.videos.map((video: Video, index: number) => (
+        {videos.map((video: Video, index: number) => (
           <div
             key={video._id}
             ref={
@@ -124,7 +123,7 @@ const CustomPlaylist = ({ playlist, queryParams }: PlaylistProps) => {
           >
             <p className="self-center">{index + 1}</p>
             <a
-              href={`/watch?v=${video._id}&list=${playlist.data._id}&index=${
+              href={`/watch?v=${video._id}&list=${playlist?.data?._id}&index=${
                 index + 1
               }`}
               className="relative block w-full sm:w-[40%] md:w-[45%] lg:w-[35%] aspect-video shrink-0"
@@ -141,7 +140,7 @@ const CustomPlaylist = ({ playlist, queryParams }: PlaylistProps) => {
 
             <div className="flex flex-col mt-2 sm:mt-0">
               <a
-                href={`/watch?v=${video._id}&list=${playlist.data._id}&index=${
+                href={`/watch?v=${video._id}&list=${playlist?.data?._id}&index=${
                   index + 1
                 }`}
                 className="text-sm font-semibold line-clamp-2 w-[90%]"
@@ -149,10 +148,10 @@ const CustomPlaylist = ({ playlist, queryParams }: PlaylistProps) => {
                 {video.title}
               </a>
               <a
-                href={`/user/${video.owner.userName}`}
+                href={`/user/${video.owner?.userName ?? ""}`}
                 className="text-xs text-gray-400"
               >
-                {video.owner.fullName}
+                {video.owner?.fullName}
               </a>
             </div>
           </div>

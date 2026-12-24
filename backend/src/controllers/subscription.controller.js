@@ -99,7 +99,7 @@ const toggleSubscription = asyncHandler(async (req, res, next) => {
       .json(
         new ApiResponse(
           200,
-          subscriptionsList[0].subscribedChannels,
+          subscriptionsList[0]?.subscribedChannels || [],
           "Subscription removed successfully"
         )
       );
@@ -126,7 +126,7 @@ const toggleSubscription = asyncHandler(async (req, res, next) => {
     .json(
       new ApiResponse(
         200,
-        subscriptionsList[0].subscribedChannels,
+        subscriptionsList[0]?.subscribedChannels || [],
         "Subscription added successfully"
       )
     );

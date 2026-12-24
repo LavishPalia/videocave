@@ -1,6 +1,25 @@
 import morgan from "morgan";
 import chalk from "chalk";
 
+const SENSITIVE_KEYS = new Set([
+  "password",
+  "oldPassword",
+  "newPassword",
+  "confirmNewPassword",
+  "refreshToken",
+  "accessToken",
+  "token",
+]);
+
+const redactBody = (body) => {
+  if (!body || typeof body !== "object") return body;
+  const redacted = {};
+  for (const [key, value] of Object.entries(body)) {
+    redacted[key] = SENSITIVE_KEYS.has(key) ? "[REDACTED]" : value;
+  }
+  return redacted;
+};
+
 const formatTime = () => {
   const now = new Date();
   return now
@@ -33,8 +52,9 @@ morgan.token("query", (req) => {
     : "";
 });
 morgan.token("body", (req) => {
+  if (process.env.NODE_ENV === "production") return "";
   return req.body && Object.keys(req.body).length
-    ? `Body: ${JSON.stringify(req.body)}`
+    ? `Body: ${JSON.stringify(redactBody(req.body))}`
     : "";
 });
 
@@ -56,7 +76,7 @@ morgan.token("method-colored", (req) => {
   }
 });
 
-morgan.token("status-colored", (req, res) => {
+morgan.token("status-colored", (_req, res) => {
   const status = res.statusCode;
   if (status >= 500) return chalk.red(status);
   if (status >= 400) return chalk.yellow(status);

@@ -24,12 +24,16 @@ const forgotPassword = asyncHandler(async (req, res, next) => {
 
   const payload = {
     userId: existingUser._id,
+    purpose: "password-reset",
   };
 
   // generate a token for the user containing users id.
   const token = jwt.sign(payload, process.env.ACCESS_TOKEN_SECRET, {
     expiresIn: "10m",
   });
+
+  existingUser.passwordResetToken = token;
+  await existingUser.save({ validateBeforeSave: false });
 
   // send the token to the users email
 
@@ -57,46 +61,51 @@ const forgotPassword = asyncHandler(async (req, res, next) => {
     `,
   };
 
-  // send the email
-  transporter.sendMail(mailOptions, (err, info) => {
-    if (err) {
-      return next(new ApiError(400, err.message));
-    }
-    console.log("(parameter) info: SMTPTransport.SentMessageInfo", info);
-
+  try {
+    await transporter.sendMail(mailOptions);
     res
       .status(200)
       .json(new ApiResponse(200, {}, "Password reset email sent."));
-  });
+  } catch (err) {
+    return next(new ApiError(500, err.message || "Failed to send email"));
+  }
 });
 
 const resetPassword = asyncHandler(async (req, res, next) => {
   const token = req.params.token;
   const { newPassword } = req.body;
 
-  // console.log(token);
   const decodedToken = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
-  // console.log(decodedToken);
 
-  if (!decodedToken) {
+  if (!decodedToken || decodedToken.purpose !== "password-reset") {
     return next(new ApiError(401, "Invalid token"));
   }
 
   // find the user in the db with the id from the token
-  const user = await User.findOne({ _id: decodedToken.userId });
-  // console.log(user);
+  const user = await User.findOne({ _id: decodedToken.userId }).select(
+    "+passwordResetToken"
+  );
 
-  if (!user) {
-    return next(new ApiError(401, "no user found."));
+  if (!user || user.passwordResetToken !== token) {
+    return next(new ApiError(401, "Invalid or expired reset token."));
   }
 
   user.password = newPassword;
+  user.passwordResetToken = undefined;
   await user.save();
 
   res
-    .status(201)
+    .status(200)
     .json(new ApiResponse(200, {}, "Password updated successfully"));
 });
+
+const AUTH_COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: true,
+  sameSite: "None", // Allow cross-origin cookies
+};
+
+const SAFE_USER_PROJECTION = "-password -refreshToken -emailVerificationToken -passwordResetToken";
 
 const generateAccessAndRefreshToken = async (userId) => {
   try {
@@ -108,12 +117,10 @@ const generateAccessAndRefreshToken = async (userId) => {
     await user.save({ validateBeforeSave: false });
 
     return { accessToken, refreshToken };
-  } catch (err) {
-    next(
-      new ApiError(
-        500,
-        "Something went wrong while generating access and refresh tokens"
-      )
+  } catch (_err) {
+    throw new ApiError(
+      500,
+      "Something went wrong while generating access and refresh tokens"
     );
   }
 };
@@ -122,11 +129,10 @@ const registerUser = asyncHandler(async (req, res, next) => {
   const errors = validationResult(req);
 
   if (!errors.isEmpty()) {
-    return next(new ApiError(422, errors.array()));
+    return next(new ApiError(422, "Validation failed", errors.array()));
   }
 
   const { email, password, fullName } = req.body;
-  console.log({ email, password, fullName });
 
   const existingUser = await User.findOne({ email });
 
@@ -157,6 +163,7 @@ const registerUser = asyncHandler(async (req, res, next) => {
 
   const payload = {
     userId: createdUser._id,
+    purpose: "email-verify",
   };
 
   // user email verification
@@ -196,17 +203,15 @@ const registerUser = asyncHandler(async (req, res, next) => {
     `,
   };
 
-  // send the email
-  transporter.sendMail(mailOptions, (err, info) => {
-    if (err) {
-      return next(new ApiError(400, err.message));
-    }
-    console.log("(parameter) info: SMTPTransport.SentMessageInfo", info);
-  });
+  try {
+    await transporter.sendMail(mailOptions);
+  } catch (err) {
+    console.error("Failed to send verification email:", err.message);
+  }
 
   res
     .status(201)
-    .json(new ApiResponse(200, createdUser, "User registered successfully"));
+    .json(new ApiResponse(201, createdUser, "User registered successfully"));
 });
 
 const finishAccountCreation = asyncHandler(async (req, res, next) => {
@@ -297,12 +302,12 @@ const verifyEmail = asyncHandler(async (req, res, next) => {
   }
 
   const payload = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
-  if (!payload) {
+  if (!payload || payload.purpose !== "email-verify") {
     return next(new ApiError(400, "Invalid token"));
   }
 
   const user = await User.findById(payload.userId).select(
-    "avatar email fullName isEmailVerified userName _id"
+    "avatar email fullName isEmailVerified userName emailVerificationToken _id"
   );
   if (!user) {
     return next(new ApiError(400, "User not found"));
@@ -312,13 +317,20 @@ const verifyEmail = asyncHandler(async (req, res, next) => {
     return next(new ApiError(400, "Email is already verified"));
   }
 
+  if (user.emailVerificationToken !== token) {
+    return next(new ApiError(400, "Invalid or superseded verification token"));
+  }
+
   user.isEmailVerified = true;
   user.emailVerificationToken = undefined; // remove field from user doc
   await user.save();
 
+  const safeUser = user.toObject();
+  delete safeUser.emailVerificationToken;
+
   res
     .status(200)
-    .json(new ApiResponse(200, user, "Email verified successfully"));
+    .json(new ApiResponse(200, safeUser, "Email verified successfully"));
 });
 
 const resendEmailVerification = asyncHandler(async (req, res, next) => {
@@ -337,6 +349,7 @@ const resendEmailVerification = asyncHandler(async (req, res, next) => {
 
   const payload = {
     userId: user._id,
+    purpose: "email-verify",
   };
 
   const token = jwt.sign(payload, process.env.ACCESS_TOKEN_SECRET, {
@@ -376,19 +389,16 @@ const resendEmailVerification = asyncHandler(async (req, res, next) => {
   `,
   };
 
-  // resend the email
-  transporter.sendMail(mailOptions, (err, info) => {
-    if (err) {
-      return next(new ApiError(400, err.message));
-    }
-    console.log("(parameter) info: SMTPTransport.SentMessageInfo", info);
-
+  try {
+    await transporter.sendMail(mailOptions);
     res
       .status(200)
       .json(
         new ApiResponse(200, {}, "Email verification link sent successfully")
       );
-  });
+  } catch (err) {
+    return next(new ApiError(500, err.message || "Failed to send email"));
+  }
 });
 
 const loginUser = asyncHandler(async (req, res, next) => {
@@ -435,16 +445,10 @@ const loginUser = asyncHandler(async (req, res, next) => {
     "-password -refreshToken -createdAt -updatedAt -coverImage -watchHistory -__v"
   );
 
-  const cookieOptions = {
-    httpOnly: true,
-    secure: true,
-    sameSite: "None", // Allow cross-origin cookies
-  };
-
   res
     .status(200)
-    .cookie("accessToken", accessToken, cookieOptions)
-    .cookie("refreshToken", refreshToken, cookieOptions)
+    .cookie("accessToken", accessToken, AUTH_COOKIE_OPTIONS)
+    .cookie("refreshToken", refreshToken, AUTH_COOKIE_OPTIONS)
     .json(
       new ApiResponse(
         200,
@@ -508,18 +512,10 @@ const logoutUser = asyncHandler(async (req, res, next) => {
     await User.updateOne(revokeFilter, { $unset: { refreshToken: 1 } });
   }
 
-  // Must match the attributes the cookies were set with (SameSite=None),
-  // otherwise browsers ignore the cross-site clear in production.
-  const cookieOptions = {
-    httpOnly: true,
-    secure: true,
-    sameSite: "None",
-  };
-
   res
     .status(200)
-    .clearCookie("accessToken", cookieOptions)
-    .clearCookie("refreshToken", cookieOptions)
+    .clearCookie("accessToken", AUTH_COOKIE_OPTIONS)
+    .clearCookie("refreshToken", AUTH_COOKIE_OPTIONS)
     .json(new ApiResponse(200, {}, "User logged out Successfully..."));
 });
 
@@ -554,15 +550,10 @@ const refreshAccessToken = asyncHandler(async (req, res, next) => {
 
   user.refreshToken = undefined;
 
-  const cookieOptions = {
-    httpOnly: true,
-    secure: true,
-  };
-
   res
     .status(200)
-    .cookie("accessToken", accessToken, cookieOptions)
-    .cookie("refreshToken", refreshToken, cookieOptions)
+    .cookie("accessToken", accessToken, AUTH_COOKIE_OPTIONS)
+    .cookie("refreshToken", refreshToken, AUTH_COOKIE_OPTIONS)
     .json(
       new ApiResponse(
         200,
@@ -639,7 +630,7 @@ const updateAccountDetails = asyncHandler(async (req, res, next) => {
       },
     },
     { new: true }
-  ).select("-password");
+  ).select(SAFE_USER_PROJECTION);
 
   res
     .status(200)
@@ -673,7 +664,7 @@ const updateUserAvatarImage = asyncHandler(async (req, res, next) => {
       },
     },
     { new: true }
-  ).select("-password");
+  ).select(SAFE_USER_PROJECTION);
 
   // remove/delete old image after successful update of new avatar
   if (loggedInUser.avatar?.includes("cloudinary")) {
@@ -718,7 +709,7 @@ const updateUserCoverImage = asyncHandler(async (req, res, next) => {
       },
     },
     { new: true }
-  ).select("-password");
+  ).select(SAFE_USER_PROJECTION);
 
   // remove/delete old image after successful update of new cover image
   if (loggedInUser.coverImage?.includes("cloudinary")) {

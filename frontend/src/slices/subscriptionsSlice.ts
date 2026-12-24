@@ -19,9 +19,11 @@ const subscriptionsSlice = createSlice({
     ) => {
       return action.payload;
     },
+    clearSubscriptions: () => [],
   },
 });
 
-export const { saveUserSubscriptions } = subscriptionsSlice.actions;
+export const { saveUserSubscriptions, clearSubscriptions } =
+  subscriptionsSlice.actions;
 
 export default subscriptionsSlice.reducer;

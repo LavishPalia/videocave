@@ -12,52 +12,44 @@ import { Playlist } from "../models/Playlist.model.js";
 import { authorizedOwner } from "./playlist.controller.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 
-const addVideoToPlaylistUtility = asyncHandler(
-  async (videoId, playlistId, req) => {
-    if (!videoId || !playlistId) {
-      return next(new ApiError(400, "video id or playlist id is not provided"));
-    }
-
-    if (!isValidObjectId(videoId) || !isValidObjectId(playlistId)) {
-      return next(new ApiError(400, "Invalid video id or playlist id"));
-    }
-
-    console.log("21 ", videoId, playlistId);
-
-    // find playlist and if found add the video id in the videos array
-    const playlist = await Playlist.findById(playlistId);
-
-    if (!playlist) {
-      return next(new ApiError(400, "Playlist does not exist in DB"));
-    }
-
-    if (!authorizedOwner(playlist.owner, req)) {
-      return next(new ApiError(401, "unauthorized access"));
-    }
-
-    if (playlist.videos.includes(videoId)) {
-      // check if the video is already part of the playlist
-      return;
-    }
-
-    const updatedPlaylist = await Playlist.findByIdAndUpdate(
-      playlist,
-      {
-        $push: { videos: videoId },
-      },
-      { new: true }
-    );
-
-    if (!updatedPlaylist) {
-      return next(new ApiError(500, "Failed to update playlist"));
-    }
-
-    console.log("48 -> video added to playlist successfully");
-    console.log("49 ", updatedPlaylist);
-
-    return { success: true, playlist: updatedPlaylist };
+const addVideoToPlaylistUtility = async (videoId, playlistId, req) => {
+  if (!videoId || !playlistId) {
+    throw new ApiError(400, "video id or playlist id is not provided");
   }
-);
+
+  if (!isValidObjectId(videoId) || !isValidObjectId(playlistId)) {
+    throw new ApiError(400, "Invalid video id or playlist id");
+  }
+
+  // find playlist and if found add the video id in the videos array
+  const playlist = await Playlist.findById(playlistId);
+
+  if (!playlist) {
+    throw new ApiError(404, "Playlist does not exist in DB");
+  }
+
+  if (!authorizedOwner(playlist.owner, req)) {
+    throw new ApiError(403, "unauthorized access");
+  }
+
+  if (playlist.videos.some((id) => id.toString() === videoId.toString())) {
+    return { success: true, playlist };
+  }
+
+  const updatedPlaylist = await Playlist.findByIdAndUpdate(
+    playlistId,
+    {
+      $addToSet: { videos: videoId },
+    },
+    { new: true }
+  );
+
+  if (!updatedPlaylist) {
+    throw new ApiError(500, "Failed to update playlist");
+  }
+
+  return { success: true, playlist: updatedPlaylist };
+};
 
 const publishVideo = asyncHandler(async (req, res, next) => {
   const { title, description, visibility } = req.body;
@@ -373,6 +365,10 @@ const getVideosDataByChannel = asyncHandler(async (req, res, next) => {
     return next(new ApiError(400, "Invalid User ID"));
   }
 
+  if (!authorizedOwner(userId, req)) {
+    return next(new ApiError(403, "Forbidden"));
+  }
+
   const pipeline = [
     {
       $match: {
@@ -464,7 +460,7 @@ const getVideosDataByChannel = asyncHandler(async (req, res, next) => {
   // console.log("videos", videos);
 
   if (!videos) {
-    return next(new ApiError("user does not exist in the DB"));
+    return next(new ApiError(404, "user does not exist in the DB"));
   }
 
   res
@@ -489,33 +485,30 @@ const updateVideo = asyncHandler(async (req, res, next) => {
     return next(new ApiError(400, "invalid video id"));
   }
 
+  const existingVideo = await Video.findById(videoId);
+  if (!existingVideo) {
+    return next(new ApiError(404, `video with id ${videoId} does not exist`));
+  }
+
+  if (!authorizedOwner(existingVideo.owner, req)) {
+    return next(new ApiError(403, "Forbidden"));
+  }
+
   const { title, description, visibility } = req.body;
 
   let playlistIds = [];
-  playlistIds = JSON.parse(req.body.playlistIds || "[]");
+  try {
+    playlistIds = JSON.parse(req.body.playlistIds || "[]");
+  } catch (_err) {
+    return next(new ApiError(400, "Invalid playlistIds format"));
+  }
 
-  // get local path of thumbnail, get old thumbnail public id for deletion
-  let thumbnailLocalPath, newThumbnail, oldThumbnail;
-
-  const pipeline = [
-    {
-      $match: {
-        _id: new mongoose.Types.ObjectId(videoId),
-      },
-    },
-    {
-      $project: {
-        _id: 0,
-        thumbnail: 1,
-      },
-    },
-  ];
-
-  oldThumbnail = await Video.aggregate(pipeline);
+  // get local path of thumbnail
+  let newThumbnail;
+  const oldThumbnailUrl = existingVideo.thumbnail;
 
   if (req.file) {
-    thumbnailLocalPath = req.file?.path;
-    console.log("222 ", thumbnailLocalPath);
+    const thumbnailLocalPath = req.file?.path;
     newThumbnail = await uploadOnCloudinary(thumbnailLocalPath);
 
     if (!newThumbnail) {
@@ -523,42 +516,39 @@ const updateVideo = asyncHandler(async (req, res, next) => {
         new ApiError(500, "something went wrong while uploading thumbnail")
       );
     }
-
-    // delete old thumbnail from cloudinary
-    console.log("529", oldThumbnail[0].thumbnail);
-    await deleteFromCloudinary(
-      oldThumbnail[0].thumbnail.split("/").pop().split(".")[0]
-    );
   }
 
   if (Array.isArray(playlistIds) && playlistIds.length > 0) {
     for (const playlistId of playlistIds) {
-      console.log(`Adding video to playlist ${playlistId}`);
-
       await addVideoToPlaylistUtility(videoId, playlistId, req);
     }
   }
 
-  const isPublished = visibility === "public" ? true : false;
+  const updateFields = {};
+  if (title !== undefined) updateFields.title = title;
+  if (description !== undefined) updateFields.description = description;
+  if (newThumbnail?.url) updateFields.thumbnail = newThumbnail.url;
+  if (visibility !== undefined) {
+    updateFields.isPublished = visibility === "public";
+  }
 
   const updatedVideo = await Video.findByIdAndUpdate(
     videoId,
-    {
-      $set: {
-        title,
-        description,
-        thumbnail: newThumbnail?.url,
-        isPublished,
-      },
-    },
+    { $set: updateFields },
     { new: true }
   );
 
   if (!updatedVideo) {
-    return next(new ApiError(500, `video with id ${videoId} does not exist`));
+    return next(new ApiError(404, `video with id ${videoId} does not exist`));
   }
 
-  console.log(updatedVideo);
+  if (newThumbnail?.url && oldThumbnailUrl?.includes("cloudinary")) {
+    try {
+      await deleteFromCloudinary(oldThumbnailUrl, "image");
+    } catch (err) {
+      console.error("Failed to delete old thumbnail from Cloudinary", err);
+    }
+  }
 
   res
     .status(200)
@@ -854,8 +844,12 @@ const togglePublishStatus = asyncHandler(async (req, res, next) => {
 
   if (!video) {
     return next(
-      new ApiError(400, `video with id ${videoId} doesn't exist in DB.`)
+      new ApiError(404, `video with id ${videoId} doesn't exist in DB.`)
     );
+  }
+
+  if (!authorizedOwner(video.owner, req)) {
+    return next(new ApiError(403, "Forbidden"));
   }
 
   video.isPublished = !video.isPublished;

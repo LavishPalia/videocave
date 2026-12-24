@@ -2,10 +2,10 @@ import {
   ChangeEvent,
   DragEvent,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
+import { useObjectUrl } from "@/hooks/useObjectUrl";
 import { Button } from "../ui/button";
 import {
   Dialog,
@@ -65,7 +65,7 @@ interface Step3Props {
 interface Step4Props {
   data: Partial<VideoUploadFormData>;
   navigateToStep: (step: number, data: Partial<VideoUploadFormData>) => void;
-  onBack: () => void;
+  onBack: (newData?: Partial<VideoUploadFormData>) => void;
   type: "Upload" | "Edit";
   onDone: () => void;
 }
@@ -78,12 +78,16 @@ interface IPlaylist {
 const MAX_TITLE_LENGTH = 100;
 const MAX_DESCRIPTION_LENGTH = 5000;
 const MAX_VIDEO_FILE_SIZE_MB = 100;
-const MAX_THUMBNAIL_FILE_SIZE_MB = 100;
+const MAX_THUMBNAIL_FILE_SIZE_MB = 6;
 
-const validateFileSize = (file: File, maxFileSize: number) => {
+const validateFileSize = (
+  file: File,
+  maxFileSize: number,
+  label = "video"
+) => {
   if (file.size > maxFileSize * 1024 * 1024) {
     toast.error(
-      `File size exceeds ${maxFileSize} MB. Please select a smaller video.`
+      `File size exceeds ${maxFileSize} MB. Please select a smaller ${label}.`
     );
     return false;
   }
@@ -225,13 +229,7 @@ const Step1 = ({ data, onNext }: Step1Props) => {
 const Step2 = ({ data, onNext, navigateToStep }: Step2Props) => {
   console.log(data);
 
-  const videoFileUrl = useMemo(
-    () =>
-      data.videoFile instanceof File
-        ? URL.createObjectURL(data.videoFile)
-        : data.videoFile,
-    [data.videoFile]
-  );
+  const videoFileUrl = useObjectUrl(data.videoFile);
 
   const [title, setTitle] = useState(data.title || "");
   const [description, setDescription] = useState(data.description || "");
@@ -239,14 +237,7 @@ const Step2 = ({ data, onNext, navigateToStep }: Step2Props) => {
     data.thumbnail || null
   );
 
-  const thumbnailPreview = useMemo(() => {
-    if (thumbnail instanceof File) {
-      return URL.createObjectURL(thumbnail);
-    } else if (typeof thumbnail === "string") {
-      return thumbnail;
-    }
-    return null;
-  }, [thumbnail]);
+  const thumbnailPreview = useObjectUrl(thumbnail);
   // const [thumbnailPreview, setThumbnailPreview] = useState<string | null>(
   //   (data.thumbnail as string) || null
   // );
@@ -301,11 +292,12 @@ const Step2 = ({ data, onNext, navigateToStep }: Step2Props) => {
   const handleFileSelect = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const selectedFile = e.target.files[0];
+      if (!validateFileSize(selectedFile, MAX_THUMBNAIL_FILE_SIZE_MB, "thumbnail")) {
+        e.target.value = "";
+        return;
+      }
       setThumbnail(selectedFile);
       setTouched((prev) => ({ ...prev, thumbnail: true }));
-
-      // Generate preview
-      // setThumbnailPreview(URL.createObjectURL(selectedFile));
     }
   };
 
@@ -465,7 +457,7 @@ const Step2 = ({ data, onNext, navigateToStep }: Step2Props) => {
         </section>
       </div>
 
-      <div className="flex items-center justify-end w-full bg-[#2782729] p-3 border-t border-gray-700">
+      <div className="flex items-center justify-end w-full bg-background p-3 border-t border-gray-700">
         <Button
           onClick={handleNextClick}
           className="px-6 text-lg tracking-wide rounded-3xl"
@@ -479,13 +471,7 @@ const Step2 = ({ data, onNext, navigateToStep }: Step2Props) => {
 };
 
 const Step3 = ({ data, onNext, onBack, navigateToStep }: Step3Props) => {
-  const videoFileUrl = useMemo(
-    () =>
-      data.videoFile instanceof File
-        ? URL.createObjectURL(data.videoFile)
-        : data.videoFile,
-    [data.videoFile]
-  );
+  const videoFileUrl = useObjectUrl(data.videoFile);
   const { register, watch } = useForm<Pick<VideoUploadFormData, "visibility">>({
     defaultValues: { visibility: data.visibility || "private" },
   });
@@ -602,7 +588,7 @@ const Step3 = ({ data, onNext, onBack, navigateToStep }: Step3Props) => {
         </section>
       </div>
 
-      <div className="flex items-center justify-between w-full bg-[#2782729] p-3 border-t border-gray-700">
+      <div className="flex items-center justify-between w-full bg-background p-3 border-t border-gray-700">
         <Button
           type="button"
           onClick={onBack}
@@ -640,13 +626,8 @@ const Step4 = ({
   const navigate = useNavigate();
   const location = useLocation();
 
-  const videoFileUrl = useMemo(
-    () =>
-      data.videoFile instanceof File
-        ? URL.createObjectURL(data.videoFile)
-        : data.videoFile,
-    [data.videoFile]
-  );
+  const videoFileUrl = useObjectUrl(data.videoFile);
+  const thumbnailPreviewUrl = useObjectUrl(data.thumbnail);
 
   const { user } = useAppSelector((state) => state.auth);
 
@@ -660,12 +641,12 @@ const Step4 = ({
     useUpdateVideoMutation();
 
   useEffect(() => {
-    setSearchedPlaylists(playlists?.data);
+    setSearchedPlaylists(playlists?.data ?? []);
   }, [playlists?.data]);
 
   const handleSearchPlaylist = (e: ChangeEvent<HTMLInputElement>) => {
     const searchTerm = e.target.value.toLowerCase(); // Convert search term to lower case
-    const filteredPlaylists = playlists?.data.filter(
+    const filteredPlaylists = (playlists?.data ?? []).filter(
       (playlist: IPlaylist) => playlist.name.toLowerCase().includes(searchTerm) // Convert playlist name to lower case
     );
 
@@ -673,15 +654,11 @@ const Step4 = ({
   };
 
   const handleCheckboxChange = (playlistId: string) => {
-    setSelectedPlaylistIds((prevSelectedIds) => {
-      const updatedIds = prevSelectedIds.includes(playlistId)
+    setSelectedPlaylistIds((prevSelectedIds) =>
+      prevSelectedIds.includes(playlistId)
         ? prevSelectedIds.filter((id) => id !== playlistId)
-        : [...prevSelectedIds, playlistId];
-
-      data.playlists = updatedIds;
-
-      return updatedIds;
-    });
+        : [...prevSelectedIds, playlistId]
+    );
   };
 
   // console.log("Selected Playlists", SelectedPlayListIds);
@@ -696,18 +673,14 @@ const Step4 = ({
     };
     setSearchedPlaylists((prevPlaylists) => [
       newPlaylistData,
-      ...prevPlaylists,
+      ...(prevPlaylists ?? []),
     ]);
 
-    setSelectedPlaylistIds((prevSelectedIds) => {
-      const updatedIds = prevSelectedIds.includes(newPlaylistId)
+    setSelectedPlaylistIds((prevSelectedIds) =>
+      prevSelectedIds.includes(newPlaylistId)
         ? prevSelectedIds.filter((id) => id !== newPlaylistId)
-        : [...prevSelectedIds, newPlaylistId];
-
-      data.playlists = updatedIds;
-
-      return updatedIds;
-    });
+        : [...prevSelectedIds, newPlaylistId]
+    );
   };
 
   const handlePublishVideo = async () => {
@@ -804,14 +777,10 @@ const Step4 = ({
           </h1>
 
           {/* Video Thumbnail */}
-          {data.thumbnail && (
+          {thumbnailPreviewUrl && (
             <div className="flex justify-center w-full">
               <img
-                src={
-                  data.thumbnail instanceof File
-                    ? URL.createObjectURL(data.thumbnail)
-                    : ""
-                }
+                src={thumbnailPreviewUrl}
                 alt="Video Thumbnail"
                 className="object-cover object-center h-48 rounded-md aspect-video"
               />
@@ -994,7 +963,7 @@ const Step4 = ({
                       )}
                     </div>
 
-                    <div className="flex items-center justify-between w-full bg-[#2782729] p-3 border-t border-gray-700">
+                    <div className="flex items-center justify-between w-full bg-background p-3 border-t border-gray-700">
                       {/* new playlist create */}
 
                       <NewChannelPlaylist
@@ -1027,10 +996,10 @@ const Step4 = ({
             </section>
           </div>
 
-          <div className="flex items-center justify-between w-full bg-[#2782729] p-3 border-t border-gray-700">
+          <div className="flex items-center justify-between w-full bg-background p-3 border-t border-gray-700">
             <Button
               type="button"
-              onClick={onBack}
+              onClick={() => onBack({ playlists: SelectedPlayListIds })}
               className="px-8 text-lg rounded-3xl"
             >
               Back
@@ -1082,7 +1051,12 @@ const StepwiseUpload = ({
     setStep((prev) => prev + 1);
   };
 
-  const handleBack = () => setStep((prev) => prev - 1);
+  const handleBack = (newData?: Partial<VideoUploadFormData>) => {
+    if (newData) {
+      setData((prev) => ({ ...prev, ...newData }));
+    }
+    setStep((prev) => prev - 1);
+  };
 
   const [open, setOpen] = useState(false);
   // Every session starts fresh: opening loads the latest editData (it may have

@@ -33,7 +33,7 @@ const createPlaylist = asyncHandler(async (req, res, next) => {
     isPublic: typeof isPublic === "boolean" ? isPublic : true,
   });
 
-  if (!createPlaylist) {
+  if (!createdPlaylist) {
     return next(
       new ApiError(500, "Something went wrong while creating playlist")
     );
