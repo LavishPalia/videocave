@@ -1,5 +1,6 @@
 // src/main.tsx
 
+import { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
@@ -7,25 +8,42 @@ import { Provider } from "react-redux";
 import store, { persistor } from "./app/store.ts";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { PersistGate } from "redux-persist/integration/react";
-import LoginForm from "./components/LoginForm";
-import RegisterForm from "./components/RegisterForm";
 import AuthLayout from "./components/AuthLayout";
 import PrivateRoutes from "./components/PrivateRoutes";
-import HomeScreen from "./screens/HomeScreen";
-import VideoPlayerScreen from "./screens/VideoPlayerScreen";
-import History from "./screens/History";
-import Channel from "./screens/Channel";
-import ForgetPassword from "./screens/ForgetPassword.tsx";
-import ResetPassword from "./screens/ResetPassword.tsx";
-import EmailVerificationConfirmation from "./screens/EmailVerificationConfirmation.tsx";
-import VerifyEmailScreen from "./screens/VerifyEmailScreen.tsx";
-import PlayListScreen from "./screens/PlayListScreen.tsx";
-import SubscriptionsScreen from "./screens/SubscriptionsScreen.tsx";
-import PlaylistsScreen from "./screens/PlaylistsScreen.tsx";
-import UpdateUserProfile from "./components/UpdateUserProfile.tsx";
-import ChannelContent from "./screens/ChannelContent.tsx";
-import SearchScreen from "./screens/SearchScreen.tsx";
-import SettingsScreen from "./screens/SettingsScreen.tsx";
+
+const LoginForm = lazy(() => import("./components/LoginForm"));
+const RegisterForm = lazy(() => import("./components/RegisterForm"));
+const HomeScreen = lazy(() => import("./screens/HomeScreen"));
+const VideoPlayerScreen = lazy(() => import("./screens/VideoPlayerScreen"));
+const History = lazy(() => import("./screens/History"));
+const Channel = lazy(() => import("./screens/Channel"));
+const ForgetPassword = lazy(() => import("./screens/ForgetPassword.tsx"));
+const ResetPassword = lazy(() => import("./screens/ResetPassword.tsx"));
+const EmailVerificationConfirmation = lazy(
+  () => import("./screens/EmailVerificationConfirmation.tsx")
+);
+const VerifyEmailScreen = lazy(() => import("./screens/VerifyEmailScreen.tsx"));
+const PlayListScreen = lazy(() => import("./screens/PlayListScreen.tsx"));
+const SubscriptionsScreen = lazy(
+  () => import("./screens/SubscriptionsScreen.tsx")
+);
+const PlaylistsScreen = lazy(() => import("./screens/PlaylistsScreen.tsx"));
+const UpdateUserProfile = lazy(
+  () => import("./components/UpdateUserProfile.tsx")
+);
+const ChannelContent = lazy(() => import("./screens/ChannelContent.tsx"));
+const SearchScreen = lazy(() => import("./screens/SearchScreen.tsx"));
+const SettingsScreen = lazy(() => import("./screens/SettingsScreen.tsx"));
+
+const RouteFallback = () => (
+  <div className="flex items-center justify-center min-h-screen text-sm text-muted-foreground">
+    Loading...
+  </div>
+);
+
+const withSuspense = (element: React.ReactNode) => (
+  <Suspense fallback={<RouteFallback />}>{element}</Suspense>
+);
 
 const router = createBrowserRouter([
   {
@@ -33,33 +51,33 @@ const router = createBrowserRouter([
     children: [
       {
         path: "/register",
-        element: <RegisterForm />,
+        element: withSuspense(<RegisterForm />),
       },
       {
         path: "/login",
-        element: <LoginForm />,
+        element: withSuspense(<LoginForm />),
       },
     ],
   },
   {
     path: "/forgot-password",
-    element: <ForgetPassword />,
+    element: withSuspense(<ForgetPassword />),
   },
   {
     path: "/reset-password/:token",
-    element: <ResetPassword />,
+    element: withSuspense(<ResetPassword />),
   },
   {
     path: "/verify-email/:token",
-    element: <EmailVerificationConfirmation />,
+    element: withSuspense(<EmailVerificationConfirmation />),
   },
   {
-    path: "verify-email",
-    element: <VerifyEmailScreen />,
+    path: "/verify-email",
+    element: withSuspense(<VerifyEmailScreen />),
   },
   {
     path: "/update-profile",
-    element: <UpdateUserProfile />,
+    element: withSuspense(<UpdateUserProfile />),
   },
   {
     path: "",
@@ -67,43 +85,43 @@ const router = createBrowserRouter([
     children: [
       {
         path: "/",
-        element: <HomeScreen />,
+        element: withSuspense(<HomeScreen />),
       },
       {
         path: "/results",
-        element: <SearchScreen />,
+        element: withSuspense(<SearchScreen />),
       },
       {
         path: "/subscriptions",
-        element: <SubscriptionsScreen />,
+        element: withSuspense(<SubscriptionsScreen />),
       },
       {
         path: "/playlists",
-        element: <PlaylistsScreen />,
+        element: withSuspense(<PlaylistsScreen />),
       },
       {
-        path: "user/:username",
-        element: <Channel />,
+        path: "/user/:username",
+        element: withSuspense(<Channel />),
       },
       {
-        path: "your-videos",
-        element: <ChannelContent />,
+        path: "/your-videos",
+        element: withSuspense(<ChannelContent />),
       },
       {
-        path: "watch",
-        element: <VideoPlayerScreen />,
+        path: "/watch",
+        element: withSuspense(<VideoPlayerScreen />),
       },
       {
-        path: "history",
-        element: <History />,
+        path: "/history",
+        element: withSuspense(<History />),
       },
       {
-        path: "playlist",
-        element: <PlayListScreen />,
+        path: "/playlist",
+        element: withSuspense(<PlayListScreen />),
       },
       {
-        path: "settings",
-        element: <SettingsScreen />,
+        path: "/settings",
+        element: withSuspense(<SettingsScreen />),
       },
     ],
   },
