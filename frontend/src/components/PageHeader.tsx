@@ -115,6 +115,7 @@ const PageHeader = ({ onSearch }: PageHeaderProps) => {
             type="button"
             size="icon"
             variant="ghost"
+            aria-label="Close search"
             className="flex-shrink-0"
           >
             <ArrowLeft />
@@ -131,13 +132,18 @@ const PageHeader = ({ onSearch }: PageHeaderProps) => {
             className="rounded-l-full border dark:bg-[#121212] dark:shadow-none dark:border-gray-600 dark:focus:border-blue-500 border-secondary-marginal-border shadow-inner shadow-secondary-marginal
              py-1 px-4 text-lg w-full focus:border-blue-500 outline-none"
           />
-          <Button className="py-2 px-4 rounded-r-full dark:bg-[#222222] dark:border-gray-600 border  border-secondary-marginal-border border-l-0 flex-shrink-0">
+          <Button
+            type="submit"
+            aria-label="Search"
+            className="py-2 px-4 rounded-r-full dark:bg-[#222222] dark:border-gray-600 border  border-secondary-marginal-border border-l-0 flex-shrink-0"
+          >
             <Search />
           </Button>
         </div>
         <Button
           type="button"
           size="icon"
+          aria-label="Voice search"
           className="flex-shrink-0 dark:bg-[#222222]"
         >
           <Mic />
@@ -151,12 +157,19 @@ const PageHeader = ({ onSearch }: PageHeaderProps) => {
         <Button
           size="icon"
           variant="ghost"
+          aria-label="Open search"
           className="md:hidden"
           onClick={() => setShowFullWidthSearch(true)}
         >
           <Search size={20} />
         </Button>
-        <Button type="button" size="icon" variant="ghost" className="md:hidden">
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          aria-label="Voice search"
+          className="md:hidden"
+        >
           <Mic size={20} />
         </Button>
 
@@ -226,7 +239,12 @@ export function PageHeaderFirstSection({
         hidden ? "hidden" : "flex"
       }`}
     >
-      <Button variant="ghost" size="icon" onClick={toggle}>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label="Toggle sidebar"
+        onClick={toggle}
+      >
         <Menu size={20} />
       </Button>
       <Link to="/" className="flex items-center gap-1.5 select-none">

@@ -101,7 +101,7 @@ const Sidebar = () => {
       {isSmallOpen && (
         <div
           onClick={close}
-          className="lg:hidden fixed inset-0 z-[999] dark:bg-gray-950 opacity-50"
+          className="lg:hidden fixed inset-0 z-[999] bg-black/50"
         />
       )}
       <aside
@@ -252,8 +252,8 @@ const SmallSiderbarItem = ({
   isActive,
 }: SmallSiderbarItemProps) => {
   return (
-    <a
-      href={url}
+    <Link
+      to={url}
       className={twMerge(
         buttonStyles({ variant: "ghost" }),
         `py-2 sm:py-4 px-0 sm:px-1 flex flex-col items-center rounded-lg gap-1 mt-1 ${
@@ -267,7 +267,7 @@ const SmallSiderbarItem = ({
       <div className="text-[10px] text-center leading-tight whitespace-nowrap">
         {title}
       </div>
-    </a>
+    </Link>
   );
 };
 
@@ -314,13 +314,13 @@ const LargeSidebarItem = ({
   isActive,
 }: LargeSiderbarItemProps) => {
   return (
-    <a
-      href={url}
+    <Link
+      to={url}
       className={twMerge(
         buttonStyles({ variant: "ghost" }),
-        `w-full flex items-center rounded-lg gap-4 p-3 mt-1 hover:text-black ${
+        `w-full flex items-center rounded-lg gap-4 p-3 mt-1 hover:bg-accent hover:text-accent-foreground ${
           isActive
-            ? "font-bold dark:bg-gray-300 bg-neutral-100 hover:bg-secondary-marginal text-black"
+            ? "font-bold dark:bg-gray-300 bg-neutral-100 hover:bg-secondary-marginal text-black hover:text-black"
             : undefined
         }`
       )}
@@ -338,7 +338,7 @@ const LargeSidebarItem = ({
       <div className="overflow-hidden whitespace-nowrap text-ellipsis">
         {title}
       </div>
-    </a>
+    </Link>
   );
 };
 

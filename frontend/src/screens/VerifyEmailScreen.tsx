@@ -81,19 +81,19 @@ const VerifyEmailScreen = () => {
             </>
           ) : (
             <>
-              <h1 className="text-4xl font-medium tracking-wide">
+              <h1 className="text-4xl font-medium tracking-wide text-center text-gray-100">
                 Email Verification link Sent!
               </h1>
-              <p className="px-4 mt-4 text-xl text-center">
-                A link to verify your email address has been sent on{" "}
-                <span className="text-2xl underline text-violet-600 underline-offset-4">
+              <p className="px-4 mt-4 text-xl text-center text-gray-200">
+                A link to verify your email address has been sent to{" "}
+                <span className="text-2xl underline text-violet-400 underline-offset-4">
                   {email}
                 </span>
-                &nbsp;.
+                .
               </p>
-              <p className="px-4 mt-4 text-lg text-center">
+              <p className="px-4 mt-4 text-lg text-center text-gray-300">
                 Please close this screen and proceed to complete the email
-                verification
+                verification.
               </p>
             </>
           )}

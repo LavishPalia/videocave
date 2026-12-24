@@ -4,6 +4,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
+  DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { RiPlayList2Line, RiShareForwardLine } from "react-icons/ri";
@@ -94,6 +95,7 @@ const VideoOptionsMenu = ({
           <Button
             variant="ghost"
             size="icon"
+            aria-label="Video options"
             className="absolute top-0 -right-4 md:right-0"
           >
             <EllipsisVertical className="size-5 md:size-6" />
@@ -117,25 +119,31 @@ const VideoOptionsMenu = ({
               </Button>
             </div>
           ) : (
-            <DropdownMenuGroup className="space-y-2">
-              <div
-                className="flex items-center justify-start gap-2 p-1 rounded-md cursor-pointer hover:bg-secondary-marginal-dark"
-                onClick={handleWatchLaterClick}
+            <DropdownMenuGroup className="space-y-1">
+              <DropdownMenuItem
+                className="flex items-center justify-start gap-2 p-2 rounded-md cursor-pointer"
+                onSelect={(e) => {
+                  e.preventDefault();
+                  handleWatchLaterClick();
+                }}
               >
                 <Clock size={20} />
                 <span className="text-[16px]">Save to Watch Later</span>
-              </div>
-              <div
-                className="flex items-center justify-start gap-2 p-1 rounded-md cursor-pointer hover:bg-secondary-marginal-dark"
-                onClick={handleSaveClick}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="flex items-center justify-start gap-2 p-2 rounded-md cursor-pointer"
+                onSelect={(e) => {
+                  if (!isLoggedIn) e.preventDefault();
+                  handleSaveClick();
+                }}
               >
                 <RiPlayList2Line size={20} />
                 <span className="text-[16px]">Save to Playlist</span>
-              </div>
+              </DropdownMenuItem>
               {listId && playlistName && (
-                <div
-                  className="flex items-center justify-start gap-2 p-1 rounded-md cursor-pointer hover:bg-secondary-marginal-dark"
-                  onClick={() => {
+                <DropdownMenuItem
+                  className="flex items-center justify-start gap-2 p-2 rounded-md cursor-pointer"
+                  onSelect={() => {
                     if (onDeleteVideoFromPlaylist) {
                       onDeleteVideoFromPlaylist(videoId);
                     }
@@ -144,15 +152,18 @@ const VideoOptionsMenu = ({
                 >
                   <Trash2 size={20} />
                   <span className="text-[16px]">Remove from {playlistName}</span>
-                </div>
+                </DropdownMenuItem>
               )}
-              <div
-                className="flex items-center justify-start gap-2 p-1 rounded-md cursor-pointer hover:bg-secondary-marginal-dark"
-                onClick={handleShareClick}
+              <DropdownMenuItem
+                className="flex items-center justify-start gap-2 p-2 rounded-md cursor-pointer"
+                onSelect={(e) => {
+                  e.preventDefault();
+                  handleShareClick();
+                }}
               >
                 <RiShareForwardLine size={20} />
                 <span className="text-[16px]">Share</span>
-              </div>
+              </DropdownMenuItem>
             </DropdownMenuGroup>
           )}
         </DropdownMenuContent>
