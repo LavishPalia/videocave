@@ -5,7 +5,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 
-import RegisterInput from "./RegisterInput";
+import LoginInput from "./LoginInput";
 import { useRegisterMutation } from "@/slices/usersApiSlice";
 import { Check, Eye, EyeOff, Loader2, X } from "lucide-react";
 import { toast } from "react-toastify";
@@ -110,7 +110,7 @@ const RegisterForm = () => {
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <RegisterInput
+            <LoginInput
               type="text"
               name="fullName"
               label="Full Name"
@@ -118,7 +118,7 @@ const RegisterForm = () => {
               control={form.control}
             />
 
-            <RegisterInput
+            <LoginInput
               type="email"
               name="email"
               label="Email"
@@ -127,7 +127,7 @@ const RegisterForm = () => {
             />
 
             <div className="space-y-2">
-              <RegisterInput
+              <LoginInput
                 type={isPasswordVisible ? "text" : "password"}
                 name="password"
                 label="Password"
@@ -186,7 +186,7 @@ const RegisterForm = () => {
               )}
             </div>
 
-            <RegisterInput
+            <LoginInput
               type={isConfirmPasswordVisible ? "text" : "password"}
               name="confirmPassword"
               label="Confirm Password"

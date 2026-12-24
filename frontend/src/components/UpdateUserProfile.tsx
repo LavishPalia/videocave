@@ -9,7 +9,7 @@ import { useUpdateProfileDetailsMutation } from "@/slices/usersApiSlice";
 import { useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
-import UpdateUserProfileInput from "./UpdateUserProfileInput";
+import LoginInput from "./LoginInput";
 import { useEffect, useState } from "react";
 import { useAppDispatch, useAppSelector } from "@/app/hooks";
 import { updateUserPostEmailVerification } from "@/slices/authSlice";
@@ -128,7 +128,7 @@ const UpdateUserProfile = () => {
               Update Your Profile
             </h2>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-              <UpdateUserProfileInput
+              <LoginInput
                 type="text"
                 name="userName"
                 label="Username"
@@ -137,14 +137,14 @@ const UpdateUserProfile = () => {
                 // icon={<User className="w-5 h-5 text-gray-400" />}
               />
 
-              <UpdateUserProfileInput
+              <LoginInput
                 type="file"
                 name="avatar"
                 label="Profile Picture"
                 control={form.control}
                 // icon={<Image className="w-5 h-5 text-gray-400" />}
               />
-              <UpdateUserProfileInput
+              <LoginInput
                 type="file"
                 name="coverImage"
                 label="Cover Image"
