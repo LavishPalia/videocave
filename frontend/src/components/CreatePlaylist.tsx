@@ -60,14 +60,14 @@ const CreatePlaylist = ({ videoId, close, openNew }: CreatePlaylistProps) => {
 
     try {
       if (containsVideo) {
-        await removeVideoFromPlaylist({ videoId, playlistId });
+        await removeVideoFromPlaylist({ videoId, playlistId }).unwrap();
         toast.success(
           `Removed from ${
             localPlaylists.find((playlist) => playlist._id === playlistId)?.name
           }`
         );
       } else {
-        await addVideoToPlaylist({ videoId, playlistId });
+        await addVideoToPlaylist({ videoId, playlistId }).unwrap();
         toast.success(
           `Added to ${
             localPlaylists.find((playlist) => playlist._id === playlistId)?.name
@@ -104,7 +104,7 @@ const CreatePlaylist = ({ videoId, close, openNew }: CreatePlaylistProps) => {
           </DialogHeader>
           <div className="flex flex-col gap-4 max-h-[300px] overflow-y-auto">
             {localPlaylists.map((playlist) => {
-              const inputId = playlist.name.toLowerCase().replace(" ", "-");
+              const inputId = `playlist-${playlist._id}`;
               return (
                 <div className="flex items-center gap-3" key={playlist._id}>
                   <input

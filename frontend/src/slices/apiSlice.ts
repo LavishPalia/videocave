@@ -1,6 +1,6 @@
 // src/api/apiSlice.js
 import axios, { AxiosRequestConfig } from "axios";
-import { BASE_URL } from "@/constants";
+import { BASE_URL, USERS_URL } from "@/constants";
 import {
   BaseQueryFn,
   createApi,
@@ -8,7 +8,8 @@ import {
   fetchBaseQuery,
   FetchBaseQueryError,
 } from "@reduxjs/toolkit/query/react";
-import { setUserCredentials, logoutUser } from "@/slices/authSlice"; // Update with your auth slice actions
+import { setUserCredentials, logoutUser } from "@/slices/authSlice";
+import { clearSubscriptions } from "@/slices/subscriptionsSlice";
 import { RootState } from "@/app/store";
 import { checkIfTokenNeedsRefresh } from "@/utils/tokenUtils";
 
@@ -18,7 +19,7 @@ export const baseQuery = fetchBaseQuery({
   credentials: "include",
 });
 
-let isRefreshing = false;
+let refreshPromise: Promise<boolean> | null = null;
 
 const baseQueryWithReauth: BaseQueryFn<
   string | FetchArgs,
@@ -34,52 +35,67 @@ const baseQueryWithReauth: BaseQueryFn<
   }
 
   const state = api.getState() as RootState;
-  const accessToken = state.auth.accessToken!;
-  const refreshToken = state.auth.refreshToken!;
+  const accessToken = state.auth.accessToken;
+  const refreshToken = state.auth.refreshToken;
+  const sessionVersion = state.auth.sessionVersion;
 
-  if (accessToken && checkIfTokenNeedsRefresh(accessToken) && !isRefreshing) {
-    isRefreshing = true;
-    const sessionVersion = state.auth.sessionVersion;
+  if (accessToken && checkIfTokenNeedsRefresh(accessToken)) {
+    if (!refreshPromise) {
+      refreshPromise = (async () => {
+        try {
+          const refreshResult = await baseQuery(
+            {
+              url: `${USERS_URL}/refresh-token`,
+              method: "POST",
+              body: refreshToken ? { refreshToken } : {},
+            },
+            api,
+            {}
+          );
 
-    console.info("Token nearing expiry, refreshing...");
+          const current = api.getState() as RootState;
+          if (current.auth.sessionVersion !== sessionVersion) {
+            return false;
+          }
 
-    const refreshResult = await baseQuery(
-      {
-        url: "/api/v1/users/refresh-token",
-        method: "POST",
-        body: refreshToken,
-      },
-      api,
-      extraOptions
-    );
+          if (refreshResult.data) {
+            const responseData = refreshResult.data as { data?: any };
+            api.dispatch(setUserCredentials(responseData?.data));
+            return true;
+          }
 
-    if (refreshResult.data) {
-      console.info("Token refreshed successfully");
-
-      const responseData = refreshResult.data as { data?: any };
-      // Don't revive a session that was logged out while this refresh was
-      // in flight. (A counter, not isLoggedIn: a new login also sets that.)
-      const current = api.getState() as RootState;
-      if (current.auth.sessionVersion === sessionVersion) {
-        api.dispatch(setUserCredentials(responseData?.data));
-      }
-    } else {
-      console.error("Token refresh failed");
-      api.dispatch(logoutUser("Session expired, please login again")); // Log the user out
-      window.location.href = "/login"; // Redirect to login page
-      isRefreshing = false; // Release the lock after failure
-      return refreshResult; // Exit with the refresh error
+          api.dispatch(logoutUser("Session expired, please login again"));
+          api.dispatch(clearSubscriptions());
+          api.dispatch(apiSlice.util.resetApiState());
+          window.location.href = "/login";
+          return false;
+        } finally {
+          refreshPromise = null;
+        }
+      })();
     }
 
-    isRefreshing = false; // Release the lock after the refresh request completes
+    const refreshed = await refreshPromise;
+    if (!refreshed) {
+      return {
+        error: { status: 401, data: "Session expired, please login again" },
+      };
+    }
   }
 
-  let result = await baseQuery(args, api, extraOptions);
+  const result = await baseQuery(args, api, extraOptions);
 
-  if (result.error && result.error.status === 401 && state.auth.isLoggedIn) {
-    console.error("Unauthorized! Logging out...");
+  const latestState = api.getState() as RootState;
+  if (
+    result.error &&
+    result.error.status === 401 &&
+    latestState.auth.isLoggedIn &&
+    latestState.auth.sessionVersion === sessionVersion
+  ) {
     api.dispatch(logoutUser("Session expired, please login again"));
-    window.location.href = "/login"; // Redirect to login
+    api.dispatch(clearSubscriptions());
+    api.dispatch(apiSlice.util.resetApiState());
+    window.location.href = "/login";
   }
 
   return result;

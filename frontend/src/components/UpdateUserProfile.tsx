@@ -85,7 +85,7 @@ const UpdateUserProfile = () => {
       navigate("/");
     } catch (err: any) {
       console.error("error updating user profile", err);
-      toast.error(`${err?.data?.error}` || "An error occurred while updating!");
+      toast.error(err?.data?.error || "An error occurred while updating!");
     } finally {
       setShowUploadProgress(false); // Reset button view
       setUploadProgress(0); // Reset progress

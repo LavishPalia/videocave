@@ -211,8 +211,8 @@ const CommentsSection = ({ videoId }: { videoId: string }) => {
         key={comment._id}
       >
         <img
-          src={comment?.userDetails[0]?.avatar}
-          alt={comment?.userDetails[0]?.fullName}
+          src={comment?.userDetails?.[0]?.avatar}
+          alt={comment?.userDetails?.[0]?.fullName}
           className={`object-cover object-center rounded-full shrink-0 ${
             isReply ? "size-8" : "size-10"
           }`}
@@ -221,7 +221,7 @@ const CommentsSection = ({ videoId }: { videoId: string }) => {
         <div className="flex flex-col min-w-0 grow">
           <div className="flex items-center gap-2">
             <p className="text-sm font-medium">
-              @{comment?.userDetails[0]?.userName}
+              @{comment?.userDetails?.[0]?.userName}
             </p>
             <p className="text-xs text-muted-foreground">
               {formatTimeAgo(new Date(comment?.createdAt ?? comment?.updatedAt))}
@@ -353,7 +353,7 @@ const CommentsSection = ({ videoId }: { videoId: string }) => {
                   onClick={() => {
                     setReplyingToId(replyTargetId);
                     setReplyContent(
-                      isReply ? `@${comment.userDetails[0]?.userName} ` : ""
+                      isReply ? `@${comment.userDetails?.[0]?.userName ?? ""} ` : ""
                     );
                   }}
                   className="px-2.5 py-1 text-xs font-medium rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"

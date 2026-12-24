@@ -238,48 +238,19 @@ const getVideoLikeCount = asyncHandler(async (req, res, next) => {
     return next(new ApiError(400, "invalid video id"));
   }
 
-  const pipeline = [
-    {
-      $match: {
-        _id: new mongoose.Types.ObjectId(videoId),
-      },
-    },
-    {
-      $lookup: {
-        from: "likes",
-        localField: "_id",
-        foreignField: "video",
-        as: "totalLikes",
-      },
-    },
-    {
-      $addFields: {
-        totalLikeCount: {
-          $size: "$totalLikes",
-        },
-      },
-    },
-    {
-      $project: {
-        _id: 0,
-        totalLikeCount: 1,
-      },
-    },
-  ];
-
-  const video = await Video.aggregate(pipeline);
-  // console.log(video);
-
-  if (!video) {
+  const exists = await Video.exists({ _id: videoId });
+  if (!exists) {
     return next(new ApiError(404, "Video not found"));
   }
+
+  const totalLikeCount = await Like.countDocuments({ video: videoId });
 
   res
     .status(200)
     .json(
       new ApiResponse(
         200,
-        { videoLikes: video[0].totalLikeCount },
+        { videoLikes: totalLikeCount },
         "video likes count fetched successfully"
       )
     );

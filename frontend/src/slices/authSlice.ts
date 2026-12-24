@@ -1,11 +1,25 @@
 import { createSlice } from "@reduxjs/toolkit";
 
+function readStorage<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // Ignore storage access failures
+    }
+    return fallback;
+  }
+}
+
 const initialState = {
-  user: JSON.parse(localStorage.getItem("user")!) || null,
-  isLoggedIn: JSON.parse(localStorage.getItem("loginStatus")!) || false,
-  accessToken: JSON.parse(localStorage.getItem("at")!) || null,
-  refreshToken: JSON.parse(localStorage.getItem("rt")!) || null,
-  logoutMessage: null,
+  user: readStorage<any>("user", null),
+  isLoggedIn: readStorage<boolean>("loginStatus", false),
+  accessToken: readStorage<string | null>("at", null),
+  refreshToken: readStorage<string | null>("rt", null),
+  logoutMessage: null as string | null,
   // Bumped on every logout, so work started before a logout (e.g. an
   // in-flight token refresh) can tell the session it belonged to has ended.
   sessionVersion: 0,
@@ -32,6 +46,7 @@ const authSlice = createSlice({
       state.isLoggedIn = false;
       state.user = null;
       state.accessToken = null;
+      state.refreshToken = null;
       state.logoutMessage = action.payload || null;
 
       localStorage.removeItem("loginStatus");

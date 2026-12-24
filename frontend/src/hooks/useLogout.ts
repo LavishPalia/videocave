@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import { useAppDispatch } from "@/app/hooks";
 import { apiSlice } from "@/slices/apiSlice";
 import { logoutUser } from "@/slices/authSlice";
+import { clearSubscriptions } from "@/slices/subscriptionsSlice";
 import { useLogoutMutation } from "@/slices/usersApiSlice";
 
 /**
@@ -28,6 +29,7 @@ export const useLogout = () => {
     }
 
     dispatch(logoutUser(null));
+    dispatch(clearSubscriptions());
     dispatch(apiSlice.util.resetApiState());
     toast.success("Logout Successful");
   }, [dispatch, isLoading, logoutRequest]);

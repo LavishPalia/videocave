@@ -18,7 +18,7 @@ import { BiLike, BiDislike, BiSolidLike } from "react-icons/bi";
 import { HiDownload } from "react-icons/hi";
 
 import { FaCircleCheck } from "react-icons/fa6";
-import { useLocation } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 // import { FaEllipsisH } from "react-icons/fa";
 import { useToggleVideoLikesMutation } from "@/slices/likesApiSlice";
 import { Bell, BellRing } from "lucide-react";
@@ -33,14 +33,20 @@ import SignInPopover from "@/components/SignInPopover";
 import { pluralize } from "@/utils/pluralize";
 
 const VideoPlayerScreen = () => {
-  const [videoId, setVideoId] = useState("");
-  const [queryParams, setQueryParams] = useState<{
-    list: string | null;
-    index: string | number;
-  }>({
-    list: null,
-    index: 1,
-  });
+  const [searchParams, setSearchParams] = useSearchParams();
+  const videoId = searchParams.get("v") ?? "";
+  const listParam = searchParams.get("list");
+  const indexParam = Number(searchParams.get("index")) || 1;
+  const queryParams = {
+    list: listParam,
+    index: indexParam,
+  };
+
+  const handleSelectVideoId = (nextId: string) => {
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set("v", nextId);
+    setSearchParams(nextParams);
+  };
 
   const {
     data: video,
@@ -57,24 +63,7 @@ const VideoPlayerScreen = () => {
     video?.data?.subscribers
   );
 
-  const location = useLocation();
   const dispatch = useAppDispatch();
-
-  useEffect(() => {
-    const searchParams = new URLSearchParams(location.search);
-
-    const id = searchParams.get("v");
-    const list = searchParams.get("list");
-    const index = searchParams.get("index") || 1;
-
-    if (id) {
-      setVideoId(id);
-    }
-
-    if (list) {
-      setQueryParams({ list, index });
-    }
-  }, [location.search]);
 
   const { isLoggedIn } = useAppSelector((state) => state.auth);
   const { data: videos } = useGetAllVideosQuery({
@@ -191,7 +180,9 @@ const VideoPlayerScreen = () => {
       <PageHeader />
       <div className="grid grid-cols-1 sm:grid-cols-[auto,1fr] xl:grid-cols-[auto,2fr,1fr] gap-4 h-[calc(100vh-64px)]">
         <Sidebar />
-        {(!video || !video.data) && !(isVideoLoading || isFetchingVideo) ? (
+        {Boolean(videoId) &&
+        (!video || !video.data) &&
+        !(isVideoLoading || isFetchingVideo) ? (
           <div className="flex flex-col items-center justify-center h-full">
             <p className="mt-4 text-3xl text-center">
               Sorry, the video you are looking for is not available.
@@ -395,7 +386,7 @@ const VideoPlayerScreen = () => {
                 <SuggestedVideos
             videos={videos}
             currentVideoId={videoId}
-            setVideoId={setVideoId}
+            setVideoId={handleSelectVideoId}
           />
               </div>
             </div>
@@ -412,7 +403,7 @@ const VideoPlayerScreen = () => {
           <SuggestedVideos
             videos={videos}
             currentVideoId={videoId}
-            setVideoId={setVideoId}
+            setVideoId={handleSelectVideoId}
           />
         </div>
       </div>

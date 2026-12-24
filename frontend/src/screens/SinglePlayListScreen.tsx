@@ -167,63 +167,66 @@ const SinglePlayListScreen = ({ listId }: { listId: string }) => {
                   </div>
                 ) : (
                   playlist?.data?.videos?.map(
-                    (video: IPlayListVideo, index: number) => (
-                      <div
-                        className="relative flex gap-2 pb-4 md:gap-4"
-                        key={video._id}
-                      >
-                        <a
-                          href={`/watch?v=${video._id}&list=${listId}&index=${
-                            index + 1
-                          }`}
-                          className="relative block max-h-24 md:max-h-40 aspect-video shrink-0"
+                    (video: IPlayListVideo, index: number) => {
+                      const watchUrl = `/watch?v=${video._id}&list=${listId}&index=${
+                        index + 1
+                      }`;
+                      return (
+                        <div
+                          className="relative flex gap-2 pb-4 md:gap-4"
+                          key={video._id}
                         >
-                          <img
-                            src={video.thumbnail}
-                            className="block w-full h-full object-cover transition-[border-radius] duration-200 rounded-xl"
-                            loading="lazy"
-                          />
-                          <div className="absolute bottom-1 right-1 bg-secondary-marginal-dark bg-opacity-90 text-white font-semibold text-[8px] md:text-sm px-1 py-0.5 rounded">
-                            {formatDuration(video.duration)}
+                          <a
+                            href={watchUrl}
+                            className="relative block max-h-24 md:max-h-40 aspect-video shrink-0"
+                          >
+                            <img
+                              src={video.thumbnail}
+                              className="block w-full h-full object-cover transition-[border-radius] duration-200 rounded-xl"
+                              loading="lazy"
+                            />
+                            <div className="absolute bottom-1 right-1 bg-secondary-marginal-dark bg-opacity-90 text-white font-semibold text-[8px] md:text-sm px-1 py-0.5 rounded">
+                              {formatDuration(video.duration)}
+                            </div>
+                          </a>
+
+                          <div className={`absolute top-0 -right-4`}>
+                            <VideoOptionsMenu
+                              videoId={video._id}
+                              listId={listId}
+                              playlistName={playlist?.data?.name}
+                              onDeleteVideoFromPlaylist={
+                                handleRemoveVideoFromPlaylist
+                              }
+                            />
                           </div>
-                        </a>
 
-                        <div className={`absolute top-0 -right-4`}>
-                          <VideoOptionsMenu
-                            videoId={video._id}
-                            listId={listId}
-                            playlistName={playlist?.data?.name}
-                            onDeleteVideoFromPlaylist={
-                              handleRemoveVideoFromPlaylist
-                            }
-                          />
+                          <div className="flex flex-col w-[150px] md:w-[480px]">
+                            <a
+                              href={watchUrl}
+                              className="text-[10px] font-bold md:text-xl max-w-[70%] md:max-w-[80%] line-clamp-2"
+                            >
+                              {video.title}
+                            </a>
+                            <a
+                              href={`/user/${video.owner.userName}`}
+                              className="flex flex-wrap md:gap-2 items-start gap-0 flex-col md:flex-row md:items-center text-secondary-marginal-text text-[10px] lg:text-xs"
+                            >
+                              <p className="font-medium">
+                                {video.owner.fullName}
+                              </p>
+                              •
+                              <div className="text-secondary-marginal-text">
+                                {VIEW_FORMATTER.format(video.views)} {pluralize(video.views, "View")}
+                              </div>
+                              <div className="hidden md:block">
+                                • {formatTimeAgo(new Date(video.createdAt))}
+                              </div>
+                            </a>
+                          </div>
                         </div>
-
-                        <div className="flex flex-col w-[150px] md:w-[480px]">
-                          <a
-                            href={`/watch?v=${video._id}&list=${listId}&index=${index}`}
-                            className="text-[10px] font-bold md:text-xl max-w-[70%] md:max-w-[80%] line-clamp-2"
-                          >
-                            {video.title}
-                          </a>
-                          <a
-                            href={`/user/${video.owner.userName}`}
-                            className="flex flex-wrap md:gap-2 items-start gap-0 flex-col md:flex-row md:items-center text-secondary-marginal-text text-[10px] lg:text-xs"
-                          >
-                            <p className="font-medium">
-                              {video.owner.fullName}
-                            </p>
-                            •
-                            <div className="text-secondary-marginal-text">
-                              {VIEW_FORMATTER.format(video.views)} {pluralize(video.views, "View")}
-                            </div>
-                            <div className="hidden md:block">
-                              • {formatTimeAgo(new Date(video.createdAt))}
-                            </div>
-                          </a>
-                        </div>
-                      </div>
-                    )
+                      );
+                    }
                   )
                 )}
               </section>
