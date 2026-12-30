@@ -17,6 +17,7 @@ import {
   optionalVerifyToken,
   verifyToken,
 } from "../middlewares/auth.middleware.js";
+import { cacheMiddleware } from "../utils/cache.js";
 
 const router = express.Router();
 
@@ -40,9 +41,19 @@ router
   .get(optionalVerifyToken, getPublishedVideosByChannel);
 router.route("/u/:userId/all").get(verifyToken, getVideosDataByChannel);
 
-router.route("/search").get(optionalVerifyToken, searchVideosAndChannels);
-router.route("/shorts").get(optionalVerifyToken, getShorts);
-router.route("/suggested/:videoId").get(optionalVerifyToken, getSuggestedVideos);
+router
+  .route("/search")
+  .get(optionalVerifyToken, cacheMiddleware("videos", 30), searchVideosAndChannels);
+router
+  .route("/shorts")
+  .get(
+    optionalVerifyToken,
+    cacheMiddleware("videos", 45, { skipAuthenticated: true }),
+    getShorts
+  );
+router
+  .route("/suggested/:videoId")
+  .get(optionalVerifyToken, cacheMiddleware("videos", 60), getSuggestedVideos);
 
 router
   .route("/:videoId")
@@ -54,6 +65,8 @@ router
   .route("/toggle/publish/:videoId")
   .patch(verifyToken, togglePublishStatus);
 
-router.route("/").get(optionalVerifyToken, getAllVideos);
+router
+  .route("/")
+  .get(optionalVerifyToken, cacheMiddleware("videos", 60), getAllVideos);
 
 export default router;

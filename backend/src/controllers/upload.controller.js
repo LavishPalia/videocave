@@ -10,6 +10,7 @@ import { Playlist } from "../models/Playlist.model.js";
 import { isValidObjectId } from "mongoose";
 import { uploadMedia } from "../utils/storageProvider.js";
 import { runModerationAndPiracyCheck } from "../utils/moderation.js";
+import { invalidateCachePrefix } from "../utils/cache.js";
 
 const CHUNK_ROOT_DIR = path.join(os.tmpdir(), "videocave-chunks");
 fs.mkdirSync(CHUNK_ROOT_DIR, { recursive: true });
@@ -207,6 +208,8 @@ export const completeChunkedUpload = asyncHandler(async (req, res, next) => {
         { $addToSet: { videos: videoDoc._id } }
       );
     }
+
+    await invalidateCachePrefix("videos");
 
     return res.status(201).json(
       new ApiResponse(

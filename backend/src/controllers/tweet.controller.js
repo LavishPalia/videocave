@@ -9,6 +9,7 @@ import {
   deleteFromCloudinary,
   uploadOnCloudinary,
 } from "../utils/upload.cloudinary.js";
+import { invalidateCachePrefix } from "../utils/cache.js";
 
 const createTweet = asyncHandler(async (req, res, next) => {
   const { content, type = "text", videoId } = req.body;
@@ -88,6 +89,8 @@ const createTweet = asyncHandler(async (req, res, next) => {
     video: sharedVideoId,
     owner: req.user._id,
   });
+
+  await invalidateCachePrefix("tweets");
 
   res
     .status(201)
@@ -293,6 +296,7 @@ const updateTweet = asyncHandler(async (req, res, next) => {
     tweet.editedAt = new Date();
   }
   await tweet.save();
+  await invalidateCachePrefix("tweets");
 
   res
     .status(200)
@@ -326,6 +330,7 @@ const deleteTweet = asyncHandler(async (req, res, next) => {
 
   await Like.deleteMany({ tweet: tweet._id });
   await Tweet.findByIdAndDelete(tweetId);
+  await invalidateCachePrefix("tweets");
 
   res
     .status(200)
