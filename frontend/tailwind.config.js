@@ -28,6 +28,22 @@ module.exports = {
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
+        brand: {
+          DEFAULT: "rgb(var(--brand-rgb) / <alpha-value>)",
+          hover: "rgb(var(--brand-hover-rgb) / <alpha-value>)",
+          foreground: "var(--brand-foreground)",
+          soft: "var(--brand-soft)",
+        },
+        // Map sky utilities to the active accent theme so the whole site
+        // updates when the user switches accent color.
+        sky: {
+          ...colors.sky,
+          300: "rgb(var(--brand-rgb) / 0.8)",
+          400: "rgb(var(--brand-rgb) / 0.9)",
+          500: "rgb(var(--brand-rgb) / <alpha-value>)",
+          600: "rgb(var(--brand-hover-rgb) / <alpha-value>)",
+          700: "rgb(var(--brand-hover-rgb) / <alpha-value>)",
+        },
         "secondary-marginal": {
           DEFAULT: colors.neutral[200],
           hover: colors.neutral[300],

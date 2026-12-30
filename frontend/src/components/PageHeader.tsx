@@ -8,6 +8,7 @@ import { useSidebarContext } from "@/contexts/SidebarContext";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import StepwiseUpload from "./upload/StepwiseUpload";
 import KeyboardShortcutsDialog from "./KeyboardShortcutsDialog";
+import VoiceSearchDialog from "./VoiceSearchDialog";
 import { useGlobalShortcuts } from "@/hooks/useGlobalShortcuts";
 import { exitFullscreen } from "@/lib/keyboardShortcuts";
 import {
@@ -38,7 +39,41 @@ const PageHeader = ({ onSearch }: PageHeaderProps) => {
   }, [urlQuery]);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const voiceReturnFocusRef = useRef<HTMLElement | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [voiceSearchOpen, setVoiceSearchOpen] = useState(false);
+
+  const openVoiceSearch = useCallback((trigger?: EventTarget | null) => {
+    voiceReturnFocusRef.current =
+      trigger instanceof HTMLElement
+        ? trigger
+        : document.activeElement instanceof HTMLElement &&
+            document.activeElement !== document.body
+          ? document.activeElement
+          : null;
+    setVoiceSearchOpen(true);
+  }, []);
+
+  const restoreVoiceFocus = useCallback((event: Event) => {
+    const target = voiceReturnFocusRef.current;
+    voiceReturnFocusRef.current = null;
+    if (target?.isConnected) {
+      event.preventDefault();
+      target.focus();
+    }
+  }, []);
+
+  const handleVoiceResult = useCallback(
+    (transcript: string) => {
+      setQuery(transcript);
+      if (onSearch) {
+        onSearch(transcript);
+      } else {
+        navigate(`/results?query=${encodeURIComponent(transcript)}`);
+      }
+    },
+    [navigate, onSearch]
+  );
 
   const focusSearch = useCallback(async () => {
     // The header is hidden behind a fullscreen video.
@@ -144,6 +179,7 @@ const PageHeader = ({ onSearch }: PageHeaderProps) => {
           type="button"
           size="icon"
           aria-label="Voice search"
+          onClick={(e) => openVoiceSearch(e.currentTarget)}
           className="flex-shrink-0 dark:bg-[#222222]"
         >
           <Mic />
@@ -168,6 +204,7 @@ const PageHeader = ({ onSearch }: PageHeaderProps) => {
           size="icon"
           variant="ghost"
           aria-label="Voice search"
+          onClick={(e) => openVoiceSearch(e.currentTarget)}
           className="md:hidden"
         >
           <Mic size={20} />
@@ -217,6 +254,13 @@ const PageHeader = ({ onSearch }: PageHeaderProps) => {
         open={shortcutsOpen}
         onOpenChange={setShortcutsOpen}
         onCloseAutoFocus={restoreFocus}
+      />
+
+      <VoiceSearchDialog
+        open={voiceSearchOpen}
+        onOpenChange={setVoiceSearchOpen}
+        onResult={handleVoiceResult}
+        onCloseAutoFocus={restoreVoiceFocus}
       />
     </div>
   );
