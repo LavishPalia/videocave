@@ -332,4 +332,56 @@ const deleteTweet = asyncHandler(async (req, res, next) => {
     .json(new ApiResponse(200, {}, "Community post deleted successfully"));
 });
 
-export { createTweet, getUserTweets, votePoll, updateTweet, deleteTweet };
+const getFeedTweets = asyncHandler(async (req, res) => {
+  const limitNum = Math.min(20, Math.max(1, parseInt(req.query.limit, 10) || 6));
+
+  const tweets = await Tweet.aggregate([
+    { $sort: { createdAt: -1 } },
+    { $limit: limitNum },
+    {
+      $lookup: {
+        from: "users",
+        localField: "owner",
+        foreignField: "_id",
+        as: "ownerDetails",
+        pipeline: [{ $project: { fullName: 1, userName: 1, avatar: 1 } }],
+      },
+    },
+    {
+      $lookup: {
+        from: "likes",
+        localField: "_id",
+        foreignField: "tweet",
+        pipeline: [{ $project: { _id: 0, likedBy: 1 } }],
+        as: "likes",
+      },
+    },
+    {
+      $addFields: {
+        owner: { $arrayElemAt: ["$ownerDetails", 0] },
+        likesCount: { $size: "$likes" },
+      },
+    },
+    {
+      $project: {
+        ownerDetails: 0,
+        likes: 0,
+      },
+    },
+  ]);
+
+  res
+    .status(200)
+    .json(
+      new ApiResponse(200, { tweets }, "Community feed fetched successfully")
+    );
+});
+
+export {
+  createTweet,
+  getUserTweets,
+  getFeedTweets,
+  votePoll,
+  updateTweet,
+  deleteTweet,
+};

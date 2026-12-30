@@ -790,6 +790,7 @@ const getAllVideos = asyncHandler(async (req, res, next) => {
     limit = 100,
     page = 1,
     sortType = -1,
+    category,
   } = req.query;
 
   const safeSortBy = ALLOWED_VIDEO_SORT_FIELDS.has(sortBy)
@@ -799,11 +800,14 @@ const getAllVideos = asyncHandler(async (req, res, next) => {
   const pageNum = Math.max(1, parseInt(page, 10) || 1);
   const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 12));
 
+  const matchStage = { isPublished: true };
+  if (category && category !== "All") {
+    matchStage.category = new RegExp(`^${escapeRegex(category)}$`, "i");
+  }
+
   const pipeline = [
     {
-      $match: {
-        isPublished: true,
-      },
+      $match: matchStage,
     },
     {
       $lookup: {
@@ -842,7 +846,7 @@ const getAllVideos = asyncHandler(async (req, res, next) => {
 
   const [videos, totalVideos] = await Promise.all([
     Video.aggregate(pipeline),
-    Video.countDocuments({ isPublished: true }),
+    Video.countDocuments(matchStage),
   ]);
 
   res.status(200).json(
@@ -990,6 +994,109 @@ const getShorts = asyncHandler(async (req, res) => {
   );
 });
 
+const getSuggestedVideos = asyncHandler(async (req, res, next) => {
+  const { videoId } = req.params;
+  const limitNum = Math.min(30, Math.max(1, parseInt(req.query.limit, 10) || 15));
+
+  if (!isValidObjectId(videoId)) {
+    return next(new ApiError(400, "Invalid video id"));
+  }
+
+  const currentVideo = await Video.findById(videoId)
+    .select("owner category tags title")
+    .lean();
+
+  if (!currentVideo) {
+    return next(new ApiError(404, "Video not found"));
+  }
+
+  const currentTags = Array.isArray(currentVideo.tags) ? currentVideo.tags : [];
+
+  const pipeline = [
+    {
+      $match: {
+        isPublished: true,
+        _id: { $ne: new mongoose.Types.ObjectId(videoId) },
+      },
+    },
+    {
+      $addFields: {
+        sameCategoryScore: {
+          $cond: [
+            {
+              $and: [
+                { $ne: [{ $ifNull: ["$category", ""] }, ""] },
+                { $eq: ["$category", currentVideo.category || "General"] },
+              ],
+            },
+            50,
+            0,
+          ],
+        },
+        sameOwnerScore: {
+          $cond: [{ $eq: ["$owner", currentVideo.owner] }, 30, 0],
+        },
+        tagOverlapScore: currentTags.length
+          ? {
+              $multiply: [
+                { $size: { $setIntersection: [{ $ifNull: ["$tags", []] }, currentTags] } },
+                15,
+              ],
+            }
+          : 0,
+        popularityScore: {
+          $min: [{ $divide: [{ $ifNull: ["$views", 0] }, 100] }, 20],
+        },
+      },
+    },
+    {
+      $addFields: {
+        relevanceScore: {
+          $add: [
+            "$sameCategoryScore",
+            "$sameOwnerScore",
+            "$tagOverlapScore",
+            "$popularityScore",
+          ],
+        },
+      },
+    },
+    { $sort: { relevanceScore: -1, createdAt: -1 } },
+    { $limit: limitNum },
+    {
+      $lookup: {
+        from: "users",
+        localField: "owner",
+        foreignField: "_id",
+        as: "ownerDetails",
+        pipeline: [{ $project: { fullName: 1, userName: 1, avatar: 1 } }],
+      },
+    },
+    {
+      $addFields: {
+        owner: { $arrayElemAt: ["$ownerDetails", 0] },
+      },
+    },
+    {
+      $project: {
+        ownerDetails: 0,
+        sameCategoryScore: 0,
+        sameOwnerScore: 0,
+        tagOverlapScore: 0,
+        popularityScore: 0,
+      },
+    },
+  ];
+
+  const videos = await Video.aggregate(pipeline);
+
+  return res
+    .status(200)
+    .json(
+      new ApiResponse(200, { videos }, "Suggested videos fetched successfully")
+    );
+});
+
 export {
   publishVideo,
   getVideoById,
@@ -997,6 +1104,7 @@ export {
   deleteVideo,
   getAllVideos,
   getShorts,
+  getSuggestedVideos,
   togglePublishStatus,
   getPublishedVideosByChannel,
   getVideosDataByChannel,

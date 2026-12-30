@@ -4,6 +4,7 @@ import {
   deleteVideo,
   getAllVideos,
   getShorts,
+  getSuggestedVideos,
   getVideoById,
   getPublishedVideosByChannel,
   publishVideo,
@@ -41,6 +42,7 @@ router.route("/u/:userId/all").get(verifyToken, getVideosDataByChannel);
 
 router.route("/search").get(optionalVerifyToken, searchVideosAndChannels);
 router.route("/shorts").get(optionalVerifyToken, getShorts);
+router.route("/suggested/:videoId").get(optionalVerifyToken, getSuggestedVideos);
 
 router
   .route("/:videoId")

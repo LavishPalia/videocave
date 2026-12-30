@@ -570,10 +570,27 @@ const CommentsSection = ({ videoId }: { videoId: string }) => {
                 </button>
 
                 {isExpanded && (
-                  <div className="pl-2 mt-1 border-l border-border">
-                    {replies.map((reply) =>
-                      renderCommentItem(reply, true, comment._id)
-                    )}
+                  <div className="relative pl-6">
+                    {replies.map((reply, idx) => {
+                      const isLast = idx === replies.length - 1;
+                      return (
+                        <div key={reply._id} className="relative flow-root">
+                          {/* Vertical trunk line */}
+                          {!isLast && (
+                            <span
+                              aria-hidden="true"
+                              className="absolute -left-5 top-0 bottom-0 w-px bg-border"
+                            />
+                          )}
+                          {/* Curved L-connector pointing to reply avatar */}
+                          <span
+                            aria-hidden="true"
+                            className="absolute -left-5 top-0 w-5 h-7 border-l border-b border-border rounded-bl-xl pointer-events-none"
+                          />
+                          {renderCommentItem(reply, true, comment._id)}
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
