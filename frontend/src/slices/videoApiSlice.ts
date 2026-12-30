@@ -5,8 +5,27 @@ export const videosApiSlice = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
     // request to backend to get all videos
     getAllVideos: builder.query({
-      query: ({ page = 1, limit = 10 }) => ({
-        url: `${VIDEOS_URL}?page=${page}&limit=${limit}&sortBy=createdAt&sortType=-1`,
+      query: ({ page = 1, limit = 10, category }: { page?: number; limit?: number; category?: string }) => {
+        const params = new URLSearchParams({
+          page: String(page),
+          limit: String(limit),
+          sortBy: "createdAt",
+          sortType: "-1",
+        });
+        if (category && category !== "All") {
+          params.set("category", category);
+        }
+        return {
+          url: `${VIDEOS_URL}?${params.toString()}`,
+        };
+      },
+      providesTags: ["Video"],
+    }),
+
+    // request to backend to get suggested/related videos for a video
+    getSuggestedVideos: builder.query({
+      query: ({ videoId, limit = 15 }: { videoId: string; limit?: number }) => ({
+        url: `${VIDEOS_URL}/suggested/${videoId}?limit=${limit}`,
       }),
       providesTags: ["Video"],
     }),
@@ -103,6 +122,7 @@ export const videosApiSlice = apiSlice.injectEndpoints({
 
 export const {
   useGetAllVideosQuery,
+  useGetSuggestedVideosQuery,
   useGetVideoByIdQuery,
   useGetPublishedVideosByChannelQuery,
   usePublishVideoMutation,

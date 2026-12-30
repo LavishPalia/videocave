@@ -3,6 +3,7 @@ import { upload } from "../middlewares/multer.middleware.js";
 import {
   deleteVideo,
   getAllVideos,
+  getSuggestedVideos,
   getVideoById,
   getPublishedVideosByChannel,
   publishVideo,
@@ -39,6 +40,7 @@ router
 router.route("/u/:userId/all").get(verifyToken, getVideosDataByChannel);
 
 router.route("/search").get(optionalVerifyToken, searchVideosAndChannels);
+router.route("/suggested/:videoId").get(optionalVerifyToken, getSuggestedVideos);
 
 router
   .route("/:videoId")
