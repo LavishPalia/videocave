@@ -8,6 +8,7 @@ import { useSidebarContext } from "@/contexts/SidebarContext";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import StepwiseUpload from "./upload/StepwiseUpload";
 import KeyboardShortcutsDialog from "./KeyboardShortcutsDialog";
+import VoiceSearchDialog from "./VoiceSearchDialog";
 import { useGlobalShortcuts } from "@/hooks/useGlobalShortcuts";
 import { exitFullscreen } from "@/lib/keyboardShortcuts";
 import {
@@ -39,6 +40,19 @@ const PageHeader = ({ onSearch }: PageHeaderProps) => {
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [voiceSearchOpen, setVoiceSearchOpen] = useState(false);
+
+  const handleVoiceResult = useCallback(
+    (transcript: string) => {
+      setQuery(transcript);
+      if (onSearch) {
+        onSearch(transcript);
+      } else {
+        navigate(`/results?query=${encodeURIComponent(transcript)}`);
+      }
+    },
+    [navigate, onSearch]
+  );
 
   const focusSearch = useCallback(async () => {
     // The header is hidden behind a fullscreen video.
@@ -144,6 +158,7 @@ const PageHeader = ({ onSearch }: PageHeaderProps) => {
           type="button"
           size="icon"
           aria-label="Voice search"
+          onClick={() => setVoiceSearchOpen(true)}
           className="flex-shrink-0 dark:bg-[#222222]"
         >
           <Mic />
@@ -168,6 +183,7 @@ const PageHeader = ({ onSearch }: PageHeaderProps) => {
           size="icon"
           variant="ghost"
           aria-label="Voice search"
+          onClick={() => setVoiceSearchOpen(true)}
           className="md:hidden"
         >
           <Mic size={20} />
@@ -217,6 +233,12 @@ const PageHeader = ({ onSearch }: PageHeaderProps) => {
         open={shortcutsOpen}
         onOpenChange={setShortcutsOpen}
         onCloseAutoFocus={restoreFocus}
+      />
+
+      <VoiceSearchDialog
+        open={voiceSearchOpen}
+        onOpenChange={setVoiceSearchOpen}
+        onResult={handleVoiceResult}
       />
     </div>
   );
