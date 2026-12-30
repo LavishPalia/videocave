@@ -94,6 +94,12 @@ const publishVideo = asyncHandler(async (req, res, next) => {
   }
 
   const isPublished = visibility === "public" ? true : false;
+  const isVerticalShort =
+    typeof video.width === "number" &&
+    typeof video.height === "number" &&
+    video.height > video.width &&
+    (video.duration ?? 0) <= 60;
+  const isShort = req.body.isShort === "true" || isVerticalShort;
 
   // create a Video document and save in DB
   const videoDoc = await Video.create({
@@ -104,6 +110,7 @@ const publishVideo = asyncHandler(async (req, res, next) => {
     duration: video.duration,
     owner: req.user._id,
     isPublished,
+    isShort,
   });
 
   if (!videoDoc) {
@@ -907,6 +914,86 @@ const togglePublishStatus = asyncHandler(async (req, res, next) => {
     .json(new ApiResponse(200, video, "Video publish status updated!"));
 });
 
+const getShorts = asyncHandler(async (req, res) => {
+  const pageNum = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const limitNum = Math.min(30, Math.max(1, parseInt(req.query.limit, 10) || 10));
+  const userObjectId = req.user?._id
+    ? new mongoose.Types.ObjectId(req.user._id)
+    : null;
+
+  const matchStage = {
+    isPublished: true,
+    $or: [{ isShort: true }, { duration: { $gt: 0, $lte: 60 } }],
+  };
+
+  const [shorts, totalShorts] = await Promise.all([
+    Video.aggregate([
+      { $match: matchStage },
+      { $sort: { createdAt: -1 } },
+      { $skip: (pageNum - 1) * limitNum },
+      { $limit: limitNum },
+      {
+        $lookup: {
+          from: "users",
+          localField: "owner",
+          foreignField: "_id",
+          as: "ownerDetails",
+          pipeline: [{ $project: { fullName: 1, userName: 1, avatar: 1 } }],
+        },
+      },
+      {
+        $lookup: {
+          from: "likes",
+          localField: "_id",
+          foreignField: "video",
+          pipeline: [{ $project: { _id: 0, likedBy: 1 } }],
+          as: "likes",
+        },
+      },
+      {
+        $lookup: {
+          from: "comments",
+          localField: "_id",
+          foreignField: "video",
+          pipeline: [{ $project: { _id: 1 } }],
+          as: "comments",
+        },
+      },
+      {
+        $addFields: {
+          owner: { $arrayElemAt: ["$ownerDetails", 0] },
+          likesCount: { $size: "$likes" },
+          commentsCount: { $size: "$comments" },
+          isLiked: userObjectId
+            ? { $in: [userObjectId, "$likes.likedBy"] }
+            : false,
+        },
+      },
+      {
+        $project: {
+          ownerDetails: 0,
+          likes: 0,
+          comments: 0,
+        },
+      },
+    ]),
+    Video.countDocuments(matchStage),
+  ]);
+
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        shorts,
+        currentPage: pageNum,
+        totalPages: Math.ceil(totalShorts / limitNum),
+        totalShorts,
+      },
+      "Shorts fetched successfully"
+    )
+  );
+});
+
 const getSuggestedVideos = asyncHandler(async (req, res, next) => {
   const { videoId } = req.params;
   const limitNum = Math.min(30, Math.max(1, parseInt(req.query.limit, 10) || 15));
@@ -1016,6 +1103,7 @@ export {
   updateVideo,
   deleteVideo,
   getAllVideos,
+  getShorts,
   getSuggestedVideos,
   togglePublishStatus,
   getPublishedVideosByChannel,

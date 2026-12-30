@@ -35,6 +35,7 @@ import { pluralize } from "@/utils/pluralize";
 
 const VideoPlayerScreen = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const [isTheater, setIsTheater] = useState(false);
   const videoId = searchParams.get("v") ?? "";
   const listParam = searchParams.get("list");
   const indexParam = Number(searchParams.get("index")) || 1;
@@ -193,9 +194,16 @@ const VideoPlayerScreen = () => {
           <div className="px-4 pt-5 pb-8 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none'] md:px-6">
             <div
               key={videoId}
-              className="w-full max-w-[1000px] flex flex-col mx-auto relative group"
+              className={`w-full flex flex-col mx-auto relative group transition-all ${
+                isTheater ? "max-w-[1400px]" : "max-w-[1000px]"
+              }`}
             >
-              <VideoPlayer isLoading={isVideoLoading} video={video?.data} />
+              <VideoPlayer
+                isLoading={isVideoLoading}
+                video={video?.data}
+                isTheater={isTheater}
+                onToggleTheater={() => setIsTheater((prev) => !prev)}
+              />
 
               <div className="relative z-10 flex flex-col mt-3">
                 <h1 className="text-lg font-bold leading-snug sm:text-xl line-clamp-2 text-foreground">

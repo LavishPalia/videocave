@@ -1,4 +1,4 @@
-import { ArrowLeft, Bell, CircleUserRound, Menu, Mic, Search } from "lucide-react";
+import { ArrowLeft, CircleUserRound, Menu, Mic, Search } from "lucide-react";
 import Button from "../components/Button";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ModeToggle } from "./mode-toggle";
@@ -8,16 +8,10 @@ import { useSidebarContext } from "@/contexts/SidebarContext";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import StepwiseUpload from "./upload/StepwiseUpload";
 import KeyboardShortcutsDialog from "./KeyboardShortcutsDialog";
+import NotificationsDropdown from "./NotificationsDropdown";
 import VoiceSearchDialog from "./VoiceSearchDialog";
 import { useGlobalShortcuts } from "@/hooks/useGlobalShortcuts";
 import { exitFullscreen } from "@/lib/keyboardShortcuts";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 
 interface PageHeaderProps {
   onSearch?: (newQuery: string) => void;
@@ -218,20 +212,7 @@ const PageHeader = ({ onSearch }: PageHeaderProps) => {
 
         {isLoggedIn ? (
           <>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="icon" variant="ghost" aria-label="Notifications">
-                  <Bell size={20} />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-64">
-                <DropdownMenuLabel>Notifications</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <div className="px-2 py-4 text-sm text-center text-muted-foreground">
-                  No new notifications
-                </div>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <NotificationsDropdown />
             <UserDropdownMenu
               user={user}
               onOpenShortcuts={openShortcuts}

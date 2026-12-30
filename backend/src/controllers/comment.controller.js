@@ -2,6 +2,7 @@ import mongoose, { isValidObjectId } from "mongoose";
 import { Comment } from "../models/Comment.model.js";
 import { Like } from "../models/Like.model.js";
 import { Video } from "../models/Video.model.js";
+import { createNotification } from "./notification.controller.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
@@ -188,11 +189,12 @@ const addComment = asyncHandler(async (req, res, next) => {
   }
 
   let validParentId = null;
+  let parentDoc = null;
   if (parentComment) {
     if (!isValidObjectId(parentComment)) {
       return next(new ApiError(400, "invalid parent comment id"));
     }
-    const parentDoc = await Comment.findById(parentComment);
+    parentDoc = await Comment.findById(parentComment);
     if (!parentDoc || parentDoc.video.toString() !== video._id.toString()) {
       return next(new ApiError(404, "parent comment not found"));
     }
@@ -206,6 +208,27 @@ const addComment = asyncHandler(async (req, res, next) => {
     owner: req.user._id,
     parentComment: validParentId,
   });
+
+  const actorName = req.user.fullName || req.user.userName;
+  if (parentDoc) {
+    await createNotification({
+      recipient: parentDoc.owner,
+      sender: req.user._id,
+      type: "reply",
+      message: `${actorName} replied to your comment on "${video.title}"`,
+      video: video._id,
+      comment: addedComment._id,
+    });
+  } else {
+    await createNotification({
+      recipient: video.owner,
+      sender: req.user._id,
+      type: "comment",
+      message: `${actorName} commented on your video "${video.title}"`,
+      video: video._id,
+      comment: addedComment._id,
+    });
+  }
 
   res
     .status(201)

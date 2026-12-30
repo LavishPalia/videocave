@@ -227,6 +227,7 @@ export const apiSlice = createApi({
   tagTypes: [
     "Comment",
     "Like",
+    "Notification",
     "User",
     "Playlist",
     "Subscription",

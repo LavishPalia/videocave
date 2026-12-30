@@ -3,6 +3,7 @@ import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { Subscription } from "../models/Subscription.model.js";
 import { User } from "../models/User.model.js";
+import { createNotification } from "./notification.controller.js";
 import mongoose, { isValidObjectId } from "mongoose";
 
 const getSubscribedChannelsAggregation = async (subscriberId) => {
@@ -115,6 +116,13 @@ const toggleSubscription = asyncHandler(async (req, res, next) => {
       new ApiError(400, `something went wrong while adding your subscription`)
     );
   }
+
+  await createNotification({
+    recipient: channelId,
+    sender: subscriberId,
+    type: "subscription",
+    message: `${req.user.fullName || req.user.userName} subscribed to your channel`,
+  });
 
   //   console.log("Subscription details: \n", subscriptionAdded);
 
