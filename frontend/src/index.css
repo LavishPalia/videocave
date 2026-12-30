@@ -109,41 +109,46 @@
 
 :root,
 [data-accent="sky"] {
-  --brand: #0ea5e9;
-  --brand-hover: #0284c7;
-  --brand-soft: rgba(14, 165, 233, 0.14);
-  --brand-rgb: 14 165 233;
-  --brand-hover-rgb: 2 132 199;
+  --brand: #0369a1;
+  --brand-hover: #075985;
+  --brand-foreground: #ffffff;
+  --brand-soft: rgba(3, 105, 161, 0.14);
+  --brand-rgb: 3 105 161;
+  --brand-hover-rgb: 7 89 133;
 }
 
 [data-accent="crimson"] {
-  --brand: #ef4444;
-  --brand-hover: #dc2626;
-  --brand-soft: rgba(239, 68, 68, 0.14);
-  --brand-rgb: 239 68 68;
-  --brand-hover-rgb: 220 38 38;
+  --brand: #dc2626;
+  --brand-hover: #b91c1c;
+  --brand-foreground: #ffffff;
+  --brand-soft: rgba(220, 38, 38, 0.14);
+  --brand-rgb: 220 38 38;
+  --brand-hover-rgb: 185 28 28;
 }
 
 [data-accent="emerald"] {
-  --brand: #10b981;
-  --brand-hover: #059669;
-  --brand-soft: rgba(16, 185, 129, 0.14);
-  --brand-rgb: 16 185 129;
-  --brand-hover-rgb: 5 150 105;
+  --brand: #047857;
+  --brand-hover: #065f46;
+  --brand-foreground: #ffffff;
+  --brand-soft: rgba(4, 120, 87, 0.14);
+  --brand-rgb: 4 120 87;
+  --brand-hover-rgb: 6 95 70;
 }
 
 [data-accent="violet"] {
-  --brand: #8b5cf6;
-  --brand-hover: #7c3aed;
-  --brand-soft: rgba(139, 92, 246, 0.14);
-  --brand-rgb: 139 92 246;
-  --brand-hover-rgb: 124 58 237;
+  --brand: #6d28d9;
+  --brand-hover: #5b21b6;
+  --brand-foreground: #ffffff;
+  --brand-soft: rgba(109, 40, 217, 0.14);
+  --brand-rgb: 109 40 217;
+  --brand-hover-rgb: 91 33 182;
 }
 
 [data-accent="amber"] {
-  --brand: #f59e0b;
-  --brand-hover: #d97706;
-  --brand-soft: rgba(245, 158, 11, 0.14);
-  --brand-rgb: 245 158 11;
-  --brand-hover-rgb: 217 119 6;
+  --brand: #b45309;
+  --brand-hover: #92400e;
+  --brand-foreground: #ffffff;
+  --brand-soft: rgba(180, 83, 9, 0.14);
+  --brand-rgb: 180 83 9;
+  --brand-hover-rgb: 146 64 14;
 }

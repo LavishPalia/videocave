@@ -570,11 +570,11 @@ const CommentsSection = ({ videoId }: { videoId: string }) => {
                 </button>
 
                 {isExpanded && (
-                  <div className="relative mt-1 pl-6">
+                  <div className="relative pl-6">
                     {replies.map((reply, idx) => {
                       const isLast = idx === replies.length - 1;
                       return (
-                        <div key={reply._id} className="relative">
+                        <div key={reply._id} className="relative flow-root">
                           {/* Vertical trunk line */}
                           {!isLast && (
                             <span

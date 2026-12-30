@@ -31,6 +31,7 @@ module.exports = {
         brand: {
           DEFAULT: "rgb(var(--brand-rgb) / <alpha-value>)",
           hover: "rgb(var(--brand-hover-rgb) / <alpha-value>)",
+          foreground: "var(--brand-foreground)",
           soft: "var(--brand-soft)",
         },
         // Map sky utilities to the active accent theme so the whole site

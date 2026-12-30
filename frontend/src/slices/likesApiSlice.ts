@@ -15,14 +15,14 @@ export const likesApiSlice = apiSlice.injectEndpoints({
             "getVideoById" as never,
             videoId as never,
             (draft: {
-              data?: { isLiked?: boolean; likesCount?: number };
+              data?: { isLiked?: boolean; likes?: number };
             }) => {
               if (!draft?.data) return;
               const currentlyLiked = Boolean(draft.data.isLiked);
               draft.data.isLiked = !currentlyLiked;
-              draft.data.likesCount = Math.max(
+              draft.data.likes = Math.max(
                 0,
-                (draft.data.likesCount ?? 0) + (currentlyLiked ? -1 : 1)
+                (draft.data.likes ?? 0) + (currentlyLiked ? -1 : 1)
               );
             }
           )

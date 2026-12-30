@@ -106,8 +106,7 @@ const VideoPlayerScreen = () => {
 
   const handleToggleLike = async () => {
     try {
-      await toggleVideoLikes(videoId);
-      setIsLiked((prev: boolean) => !prev);
+      await toggleVideoLikes(videoId).unwrap();
       refetchVideo();
     } catch (error) {
       console.log(error);

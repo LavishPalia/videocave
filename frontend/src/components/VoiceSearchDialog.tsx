@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Mic, MicOff } from "lucide-react";
+import { Mic, MicOff, RotateCcw } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -18,6 +18,7 @@ interface SpeechRecognitionInstance {
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
+  abort: () => void;
 }
 
 interface SpeechRecognitionResultEvent {
@@ -41,23 +42,45 @@ interface VoiceSearchDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onResult: (transcript: string) => void;
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
 const VoiceSearchDialog = ({
   open,
   onOpenChange,
   onResult,
+  onCloseAutoFocus,
 }: VoiceSearchDialogProps) => {
   const [listening, setListening] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
+  const [canRetry, setCanRetry] = useState(false);
+
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  const onResultRef = useRef(onResult);
+  const onOpenChangeRef = useRef(onOpenChange);
+
+  useEffect(() => {
+    onResultRef.current = onResult;
+  }, [onResult]);
+
+  useEffect(() => {
+    onOpenChangeRef.current = onOpenChange;
+  }, [onOpenChange]);
 
   useEffect(() => {
     if (!open) {
-      recognitionRef.current?.stop();
+      const active = recognitionRef.current;
       recognitionRef.current = null;
+      if (active) {
+        active.onresult = null;
+        active.onerror = null;
+        active.onend = null;
+        active.abort();
+      }
       setListening(false);
+      setCanRetry(false);
       return;
     }
 
@@ -65,11 +88,17 @@ const VoiceSearchDialog = ({
     if (!SpeechRecognitionCtor) {
       setError("Voice search is not supported in this browser.");
       setListening(false);
+      setCanRetry(false);
       return;
     }
 
+    let isActive = true;
+    let hasFinalResult = false;
+    let hasError = false;
+
     setTranscript("");
     setError(null);
+    setCanRetry(false);
 
     const recognition = new SpeechRecognitionCtor();
     recognition.lang = navigator.language || "en-US";
@@ -77,6 +106,7 @@ const VoiceSearchDialog = ({
     recognition.continuous = false;
 
     recognition.onresult = (event) => {
+      if (!isActive) return;
       let combined = "";
       let isFinal = false;
       for (let i = 0; i < event.results.length; i++) {
@@ -86,24 +116,35 @@ const VoiceSearchDialog = ({
       }
       setTranscript(combined);
       if (isFinal && combined.trim()) {
-        onResult(combined.trim());
-        onOpenChange(false);
+        hasFinalResult = true;
+        onResultRef.current(combined.trim());
+        onOpenChangeRef.current(false);
       }
     };
 
     recognition.onerror = (event) => {
+      if (!isActive) return;
+      hasError = true;
       if (event.error === "not-allowed") {
-        setError("Microphone permission denied. Please allow access and try again.");
+        setError(
+          "Microphone permission denied. Please allow access and try again."
+        );
       } else if (event.error === "no-speech") {
         setError("Didn't hear anything. Click retry and speak clearly.");
       } else {
         setError(`Voice search error: ${event.error}`);
       }
       setListening(false);
+      setCanRetry(true);
     };
 
     recognition.onend = () => {
+      if (!isActive) return;
       setListening(false);
+      if (!hasFinalResult && !hasError) {
+        setError("No speech recognized. Click retry and speak clearly.");
+        setCanRetry(true);
+      }
     };
 
     recognitionRef.current = recognition;
@@ -111,19 +152,30 @@ const VoiceSearchDialog = ({
       recognition.start();
       setListening(true);
     } catch {
+      hasError = true;
       setError("Could not start voice recognition.");
       setListening(false);
+      setCanRetry(true);
     }
 
     return () => {
-      recognition.stop();
-      recognitionRef.current = null;
+      isActive = false;
+      recognition.onresult = null;
+      recognition.onerror = null;
+      recognition.onend = null;
+      if (recognitionRef.current === recognition) {
+        recognitionRef.current = null;
+      }
+      recognition.abort();
     };
-  }, [open, onOpenChange, onResult]);
+  }, [open, retryCount]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm text-center">
+      <DialogContent
+        className="sm:max-w-sm text-center"
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <DialogHeader>
           <DialogTitle className="text-center">
             {listening ? "Listening..." : error ? "Voice search" : "Processing..."}
@@ -137,20 +189,32 @@ const VoiceSearchDialog = ({
           <div
             className={`flex items-center justify-center rounded-full size-20 transition-all ${
               listening
-                ? "bg-brand text-white animate-pulse shadow-lg shadow-brand/40"
+                ? "bg-brand text-brand-foreground animate-pulse shadow-lg shadow-brand/40"
                 : "bg-muted text-muted-foreground"
             }`}
           >
             {error ? <MicOff size={32} /> : <Mic size={32} />}
           </div>
 
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-          >
-            Cancel
-          </Button>
+          <div className="flex items-center gap-2">
+            {canRetry && (
+              <Button
+                type="button"
+                onClick={() => setRetryCount((c) => c + 1)}
+                className="inline-flex items-center gap-1.5 bg-brand text-brand-foreground hover:bg-brand-hover"
+              >
+                <RotateCcw size={15} />
+                Retry
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
+              Cancel
+            </Button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>
