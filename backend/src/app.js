@@ -61,6 +61,7 @@ import commentRouter from "./routes/comment.routes.js";
 import healthCheckRouter from "./routes/healthcheck.routes.js";
 import tweetRouter from "./routes/tweet.routes.js";
 import notificationRouter from "./routes/notification.routes.js";
+import uploadRouter from "./routes/upload.routes.js";
 
 // mount routes
 app.use("/api/v1/healthcheck", healthCheckRouter);
@@ -72,6 +73,7 @@ app.use("/api/v1/likes", likeRouter);
 app.use("/api/v1/comments", commentRouter);
 app.use("/api/v1/tweets", tweetRouter);
 app.use("/api/v1/notifications", notificationRouter);
+app.use("/api/v1/uploads", uploadRouter);
 
 app.use((_req, res) => {
   res.status(404).json({ success: false, error: "Route not found", errors: [] });
