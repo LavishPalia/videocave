@@ -28,10 +28,8 @@ import { useGetUserPlaylistNamesQuery } from "@/slices/playlistApiSlice";
 import { useAppSelector } from "@/app/hooks";
 import NewChannelPlaylist from "../NewChannelPlaylist";
 import { z } from "zod";
-import {
-  usePublishVideoMutation,
-  useUpdateVideoMutation,
-} from "@/slices/videoApiSlice";
+import { useUpdateVideoMutation } from "@/slices/videoApiSlice";
+import { useUploadManager } from "@/contexts/UploadManagerContext";
 import { useLocation, useNavigate } from "react-router-dom";
 
 interface VideoUploadFormData {
@@ -620,8 +618,8 @@ const Step4 = ({
     data.playlists || []
   );
   const [isModalOpen, setIsModalOpen] = useState(false); // State to manage modal visibility
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [showUploadProgress, setShowUploadProgress] = useState(false);
+  const [uploadProgress] = useState(0);
+  const [showUploadProgress] = useState(false);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -635,8 +633,7 @@ const Step4 = ({
     skip: !user?._id,
   });
 
-  const [publishVideo, { isLoading: isPublishingVideo }] =
-    usePublishVideoMutation();
+  const { enqueueUpload } = useUploadManager();
   const [updateVideo, { isLoading: isUpdatingVideo }] =
     useUpdateVideoMutation();
 
@@ -684,44 +681,25 @@ const Step4 = ({
   };
 
   const handlePublishVideo = async () => {
-    const payload = {
-      videoFile: data.videoFile,
-      title: data.title,
-      description: data.description,
-      thumbnail: data.thumbnail,
-      visibility: data.visibility,
-      playlistIds: SelectedPlayListIds,
-    };
-
-    setShowUploadProgress(true);
-
-    try {
-      const response = await publishVideo({
-        data: payload,
-        onProgress: (progress: number) => setUploadProgress(progress),
-      }).unwrap();
-
-      console.log(response);
-
-      if (response.success) {
-        setUploadProgress(100);
-        setShowUploadProgress(false);
-
-        toast.success("Video Published successfully");
-
-        onDone();
-        // New uploads are listed (with their visibility) under Your Videos.
-        if (location.pathname !== "/your-videos") navigate("/your-videos");
-      }
-    } catch (error: any) {
-      console.log(error?.data?.error || error);
-      toast.error(
-        error?.data?.error ||
-          error?.data?.message ||
-          "Something went wrong during upload, please try after sometime"
-      );
-      setShowUploadProgress(false);
+    if (!(data.videoFile instanceof File)) {
+      toast.error("Please select a video file to upload.");
+      return;
     }
+
+    enqueueUpload({
+      file: data.videoFile,
+      thumbnail: data.thumbnail instanceof File ? data.thumbnail : null,
+      title: data.title || data.videoFile.name,
+      description: data.description || "",
+      visibility: data.visibility === "public" ? "public" : "private",
+      playlistIds: SelectedPlayListIds,
+    });
+
+    toast.info(
+      "Upload started in the background. You can pause, resume, or cancel it from the upload tray."
+    );
+    onDone();
+    if (location.pathname !== "/your-videos") navigate("/your-videos");
   };
 
   const handleEditVideo = async () => {
@@ -1008,7 +986,7 @@ const Step4 = ({
               type="submit"
               className="px-8 text-lg rounded-3xl"
               onClick={handleAction}
-              disabled={isPublishingVideo || isUpdatingVideo}
+              disabled={isUpdatingVideo}
             >
               {type === "Upload" ? (
                 "Publish"

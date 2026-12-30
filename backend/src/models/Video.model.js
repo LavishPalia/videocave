@@ -48,6 +48,19 @@ const videoSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    contentHash: {
+      type: String,
+      index: true,
+    },
+    moderationStatus: {
+      type: String,
+      enum: ["pending", "approved", "flagged", "rejected"],
+      default: "approved",
+    },
+    moderationNotes: {
+      type: String,
+      default: "",
+    },
   },
   {
     timestamps: true,
