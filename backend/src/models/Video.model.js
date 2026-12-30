@@ -31,6 +31,10 @@ const videoSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    isShort: {
+      type: Boolean,
+      default: false,
+    },
     owner: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -44,6 +48,7 @@ const videoSchema = new mongoose.Schema(
 videoSchema.index({ title: "text", description: "text" });
 videoSchema.index({ owner: 1, isPublished: 1, createdAt: -1 });
 videoSchema.index({ isPublished: 1, createdAt: -1 });
+videoSchema.index({ isPublished: 1, isShort: 1, createdAt: -1 });
 
 videoSchema.plugin(mongooseAggregatePaginate);
 

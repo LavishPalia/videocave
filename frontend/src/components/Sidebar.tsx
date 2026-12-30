@@ -8,6 +8,7 @@ import {
   Home,
   ListVideo,
   PlaySquare,
+  Repeat,
   ThumbsUp,
 } from "lucide-react";
 
@@ -73,6 +74,12 @@ const Sidebar = () => {
           isActive={currentPath === "/"}
         />
         <SmallSiderbarItem
+          Icon={Repeat}
+          url="/shorts"
+          title="Shorts"
+          isActive={currentPath === "/shorts"}
+        />
+        <SmallSiderbarItem
           Icon={History}
           url="/history"
           title="History"
@@ -119,7 +126,12 @@ const Sidebar = () => {
             url="/"
             title="Home"
           />
-          {/* <LargeSidebarItem Icon={Repeat} url="/shorts" title="Shorts" /> */}
+          <LargeSidebarItem
+            Icon={Repeat}
+            url="/shorts"
+            title="Shorts"
+            isActive={currentPath === "/shorts"}
+          />
           <LargeSidebarItem
             Icon={Clapperboard}
             url="/subscriptions"

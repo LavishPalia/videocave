@@ -5,6 +5,7 @@ import { Like } from "../models/Like.model.js";
 import { Video } from "../models/Video.model.js";
 import { Comment } from "../models/Comment.model.js";
 import { Tweet } from "../models/Tweet.model.js";
+import { createNotification } from "./notification.controller.js";
 import mongoose, { isValidObjectId } from "mongoose";
 
 const toggleVideoLike = asyncHandler(async (req, res, next) => {
@@ -40,6 +41,14 @@ const toggleVideoLike = asyncHandler(async (req, res, next) => {
   const likeDoc = await Like.create({
     video: videoId,
     likedBy: req.user._id,
+  });
+
+  await createNotification({
+    recipient: video.owner,
+    sender: req.user._id,
+    type: "like",
+    message: `${req.user.fullName || req.user.userName} liked your video "${video.title}"`,
+    video: video._id,
   });
 
   res.status(200).json(new ApiResponse(200, likeDoc, "video like added"));
@@ -84,6 +93,15 @@ const toggleCommentLike = asyncHandler(async (req, res, next) => {
     likedBy: req.user._id,
   });
 
+  await createNotification({
+    recipient: comment.owner,
+    sender: req.user._id,
+    type: "like",
+    message: `${req.user.fullName || req.user.userName} liked your comment`,
+    video: comment.video,
+    comment: comment._id,
+  });
+
   res.status(200).json(new ApiResponse(200, likeDoc, "comment like added"));
 });
 
@@ -120,6 +138,14 @@ const toggleTweetLike = asyncHandler(async (req, res, next) => {
   const likeDoc = await Like.create({
     tweet: tweetId,
     likedBy: req.user._id,
+  });
+
+  await createNotification({
+    recipient: tweet.owner,
+    sender: req.user._id,
+    type: "like",
+    message: `${req.user.fullName || req.user.userName} liked your community post`,
+    tweet: tweet._id,
   });
 
   res.status(200).json(new ApiResponse(200, likeDoc, "tweet like added"));

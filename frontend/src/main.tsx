@@ -14,6 +14,7 @@ import PrivateRoutes from "./components/PrivateRoutes";
 const LoginForm = lazy(() => import("./components/LoginForm"));
 const RegisterForm = lazy(() => import("./components/RegisterForm"));
 const HomeScreen = lazy(() => import("./screens/HomeScreen"));
+const ShortsScreen = lazy(() => import("./screens/ShortsScreen"));
 const VideoPlayerScreen = lazy(() => import("./screens/VideoPlayerScreen"));
 const History = lazy(() => import("./screens/History"));
 const Channel = lazy(() => import("./screens/Channel"));
@@ -86,6 +87,10 @@ const router = createBrowserRouter([
       {
         path: "/",
         element: withSuspense(<HomeScreen />),
+      },
+      {
+        path: "/shorts",
+        element: withSuspense(<ShortsScreen />),
       },
       {
         path: "/results",

@@ -11,6 +11,14 @@ export const videosApiSlice = apiSlice.injectEndpoints({
       providesTags: ["Video"],
     }),
 
+    // request to backend to get shorts
+    getShorts: builder.query({
+      query: ({ page = 1, limit = 10 }: { page?: number; limit?: number } = {}) => ({
+        url: `${VIDEOS_URL}/shorts?page=${page}&limit=${limit}`,
+      }),
+      providesTags: ["Video"],
+    }),
+
     // request to backend to get a single video
     getVideoById: builder.query({
       query: (videoId) => ({
@@ -103,6 +111,7 @@ export const videosApiSlice = apiSlice.injectEndpoints({
 
 export const {
   useGetAllVideosQuery,
+  useGetShortsQuery,
   useGetVideoByIdQuery,
   useGetPublishedVideosByChannelQuery,
   usePublishVideoMutation,
