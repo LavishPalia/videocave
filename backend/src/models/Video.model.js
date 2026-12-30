@@ -35,15 +35,25 @@ const videoSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
     },
+    category: {
+      type: String,
+      trim: true,
+      default: "General",
+    },
+    tags: {
+      type: [String],
+      default: [],
+    },
   },
   {
     timestamps: true,
   }
 );
 
-videoSchema.index({ title: "text", description: "text" });
+videoSchema.index({ title: "text", description: "text", tags: "text" });
 videoSchema.index({ owner: 1, isPublished: 1, createdAt: -1 });
 videoSchema.index({ isPublished: 1, createdAt: -1 });
+videoSchema.index({ category: 1, isPublished: 1, createdAt: -1 });
 
 videoSchema.plugin(mongooseAggregatePaginate);
 

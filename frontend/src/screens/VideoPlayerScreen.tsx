@@ -7,7 +7,7 @@ import { VIEW_FORMATTER } from "@/components/VideoGridItems";
 import VideoPlayer from "@/components/VideoPlayer";
 
 import {
-  useGetAllVideosQuery,
+  useGetSuggestedVideosQuery,
   useGetVideoByIdQuery,
 } from "@/slices/videoApiSlice";
 import { formatTimeAgo } from "@/utils/formatTimeAgo";
@@ -67,10 +67,10 @@ const VideoPlayerScreen = () => {
   const dispatch = useAppDispatch();
 
   const { isLoggedIn } = useAppSelector((state) => state.auth);
-  const { data: videos } = useGetAllVideosQuery({
-    page: 1,
-    limit: 50,
-  });
+  const { data: videos } = useGetSuggestedVideosQuery(
+    { videoId, limit: 20 },
+    { skip: !videoId }
+  );
   const { data: loggedInUser } = useGetCurrentUserQuery(null, {
     skip: !isLoggedIn,
   });

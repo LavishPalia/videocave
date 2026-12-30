@@ -5,12 +5,15 @@ import Sidebar from "@/components/Sidebar";
 import VideoGridItems, {
   VideoGridItemProps,
 } from "@/components/VideoGridItems";
+import CategoryPills from "@/components/CategoryPills";
+import FeedCommunityPosts from "@/components/FeedCommunityPosts";
 import VideoCardShimmer from "@/shimmers/VideoCardShimmer";
 
 import { useGetAllVideosQuery } from "@/slices/videoApiSlice";
 
 const HomeScreen = () => {
   const [page, setPage] = useState(1);
+  const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [videos, setVideos] = useState<VideoGridItemProps[]>([]);
   const [hasMore, setHasMore] = useState(true);
 
@@ -20,11 +23,20 @@ const HomeScreen = () => {
     {
       page,
       limit: 12,
+      category: selectedCategory,
     },
     {
       skip: !hasMore,
     }
   );
+
+  const handleSelectCategory = useCallback((category: string) => {
+    setSelectedCategory(category);
+    setPage(1);
+    setVideos([]);
+    setHasMore(true);
+    contentRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+  }, []);
 
   useEffect(() => {
     if (data?.data?.videos) {
@@ -91,6 +103,10 @@ const HomeScreen = () => {
       <div className="grid grid-cols-1 sm:grid-cols-[auto,1fr] flex-grow overflow-auto">
         <Sidebar />
         <div ref={contentRef} className="px-4 pb-4 overflow-x-hidden md:px-8">
+          <CategoryPills
+            selectedCategory={selectedCategory}
+            onSelect={handleSelectCategory}
+          />
           {noVideosFound ? (
             <div className="flex items-center justify-center min-h-screen">
               <p className="text-3xl">No videos found.</p>
@@ -119,6 +135,8 @@ const HomeScreen = () => {
           >
             {renderedVideos}
           </div>
+
+          {!isLoading && videos?.length > 0 && <FeedCommunityPosts />}
 
           {isFetching && (
             <div className="flex items-center justify-center py-4">

@@ -3,6 +3,13 @@ import { apiSlice } from "./apiSlice";
 
 export const tweetsApiSlice = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
+    getFeedTweets: builder.query({
+      query: (limit = 6) => ({
+        url: `${TWEETS_URL}/feed?limit=${limit}`,
+      }),
+      providesTags: ["Tweet"],
+    }),
+
     getUserTweets: builder.query({
       query: (userId: string) => ({
         url: `${TWEETS_URL}/user/${userId}`,
@@ -80,6 +87,7 @@ export const tweetsApiSlice = apiSlice.injectEndpoints({
 });
 
 export const {
+  useGetFeedTweetsQuery,
   useGetUserTweetsQuery,
   useCreateTweetMutation,
   useVotePollMutation,
