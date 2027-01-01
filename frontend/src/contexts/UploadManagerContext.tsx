@@ -44,6 +44,8 @@ export interface EnqueueUploadInput {
   description?: string;
   visibility?: "public" | "private";
   category?: string;
+  tags?: string[];
+  isShort?: boolean;
   playlistIds?: string[];
 }
 
@@ -54,6 +56,8 @@ interface UploadRuntime {
   description: string;
   visibility: "public" | "private";
   category: string;
+  tags: string[];
+  isShort: boolean;
   playlistIds: string[];
   serverUploadId?: string;
   totalChunks: number;
@@ -134,6 +138,8 @@ export const UploadManagerProvider = ({
               description: rt.description,
               visibility: rt.visibility,
               category: rt.category,
+              tags: rt.tags,
+              isShort: rt.isShort,
               playlistIds: rt.playlistIds,
             }),
           });
@@ -309,6 +315,8 @@ export const UploadManagerProvider = ({
         description: input.description ?? "",
         visibility: input.visibility ?? "private",
         category: input.category ?? "General",
+        tags: input.tags ?? [],
+        isShort: Boolean(input.isShort),
         playlistIds: input.playlistIds ?? [],
         totalChunks,
         nextChunkIndex: 0,

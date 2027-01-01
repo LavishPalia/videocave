@@ -71,6 +71,15 @@ export const videosApiSlice = apiSlice.injectEndpoints({
         formData.append("videoFile", data.videoFile);
         formData.append("playlistIds", JSON.stringify(data.playlistIds)); // Convert array to JSON string
         formData.append("visibility", data.visibility);
+        if (data.category !== undefined) {
+          formData.append("category", data.category);
+        }
+        if (data.tags !== undefined) {
+          formData.append("tags", JSON.stringify(data.tags));
+        }
+        if (data.isShort !== undefined) {
+          formData.append("isShort", String(Boolean(data.isShort)));
+        }
 
         return {
           url: VIDEOS_URL,
@@ -94,6 +103,15 @@ export const videosApiSlice = apiSlice.injectEndpoints({
         }
         formData.append("playlistIds", JSON.stringify(data.playlistIds)); // Convert array to JSON string
         formData.append("visibility", data.visibility);
+        if (data.category !== undefined) {
+          formData.append("category", data.category);
+        }
+        if (data.tags !== undefined) {
+          formData.append("tags", JSON.stringify(data.tags));
+        }
+        if (data.isShort !== undefined) {
+          formData.append("isShort", String(Boolean(data.isShort)));
+        }
 
         return {
           url: `${VIDEOS_URL}/${data._id}`,

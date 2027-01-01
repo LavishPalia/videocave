@@ -55,7 +55,7 @@ const addVideoToPlaylistUtility = async (videoId, playlistId, req) => {
 };
 
 const publishVideo = asyncHandler(async (req, res, next) => {
-  const { title, description, visibility } = req.body;
+  const { title, description, visibility, category, tags } = req.body;
 
   let playlistIds = [];
   if (req.body.playlistIds) {
@@ -102,10 +102,31 @@ const publishVideo = asyncHandler(async (req, res, next) => {
     (video.duration ?? 0) <= 60;
   const isShort = req.body.isShort === "true" || isVerticalShort;
 
+  let parsedTags = [];
+  if (tags !== undefined) {
+    try {
+      const candidate = typeof tags === "string" ? JSON.parse(tags) : tags;
+      if (Array.isArray(candidate)) {
+        parsedTags = candidate
+          .map((t) => String(t).trim())
+          .filter(Boolean)
+          .slice(0, 20);
+      }
+    } catch {
+      parsedTags = String(tags)
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean)
+        .slice(0, 20);
+    }
+  }
+
   // create a Video document and save in DB
   const videoDoc = await Video.create({
     title,
     description,
+    category: category ? String(category).trim() || "General" : "General",
+    tags: parsedTags,
     videoFile: video.url,
     thumbnail: thumbnail.url,
     duration: video.duration,
@@ -515,7 +536,7 @@ const updateVideo = asyncHandler(async (req, res, next) => {
     return next(new ApiError(403, "Forbidden"));
   }
 
-  const { title, description, visibility } = req.body;
+  const { title, description, visibility, category, tags, isShort } = req.body;
 
   let playlistIds = [];
   try {
@@ -548,6 +569,29 @@ const updateVideo = asyncHandler(async (req, res, next) => {
   const updateFields = {};
   if (title !== undefined) updateFields.title = title;
   if (description !== undefined) updateFields.description = description;
+  if (category !== undefined) {
+    updateFields.category = String(category).trim() || "General";
+  }
+  if (tags !== undefined) {
+    try {
+      const parsedTags = typeof tags === "string" ? JSON.parse(tags) : tags;
+      if (Array.isArray(parsedTags)) {
+        updateFields.tags = parsedTags
+          .map((t) => String(t).trim())
+          .filter(Boolean)
+          .slice(0, 20);
+      }
+    } catch {
+      updateFields.tags = String(tags)
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean)
+        .slice(0, 20);
+    }
+  }
+  if (isShort !== undefined) {
+    updateFields.isShort = isShort === true || isShort === "true";
+  }
   if (newThumbnail?.url) updateFields.thumbnail = newThumbnail.url;
   if (visibility !== undefined) {
     updateFields.isPublished = visibility === "public";

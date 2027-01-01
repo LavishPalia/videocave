@@ -37,6 +37,8 @@ export const initChunkedUpload = asyncHandler(async (req, res, next) => {
     description = "",
     visibility = "private",
     category = "General",
+    tags = [],
+    isShort = false,
     playlistIds = [],
   } = req.body;
 
@@ -68,6 +70,13 @@ export const initChunkedUpload = asyncHandler(async (req, res, next) => {
     description: String(description),
     visibility: visibility === "public" ? "public" : "private",
     category: String(category || "General").trim(),
+    tags: Array.isArray(tags)
+      ? tags
+          .map((t) => String(t).trim())
+          .filter(Boolean)
+          .slice(0, 20)
+      : [],
+    isShort: isShort === true || isShort === "true",
     playlistIds: Array.isArray(playlistIds)
       ? playlistIds.filter((pid) => isValidObjectId(pid))
       : [],
@@ -187,16 +196,18 @@ export const completeChunkedUpload = asyncHandler(async (req, res, next) => {
       title: session.title,
       description: session.description,
       category: session.category,
+      tags: session.tags,
       videoFile: uploadedVideo.url,
       thumbnail: thumbnailUrl,
       duration: uploadedVideo.duration || 0,
       owner: req.user._id,
       isPublished,
       isShort:
-        typeof uploadedVideo.width === "number" &&
-        typeof uploadedVideo.height === "number" &&
-        uploadedVideo.height > uploadedVideo.width &&
-        (uploadedVideo.duration ?? 0) <= 60,
+        session.isShort ||
+        (typeof uploadedVideo.width === "number" &&
+          typeof uploadedVideo.height === "number" &&
+          uploadedVideo.height > uploadedVideo.width &&
+          (uploadedVideo.duration ?? 0) <= 60),
       contentHash: moderation.contentHash,
       moderationStatus: moderation.moderationStatus,
       moderationNotes: moderation.moderationNotes,
