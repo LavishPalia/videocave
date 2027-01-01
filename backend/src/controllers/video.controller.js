@@ -13,6 +13,7 @@ import { Like } from "../models/Like.model.js";
 import { Comment } from "../models/Comment.model.js";
 import { authorizedOwner } from "./playlist.controller.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
+import { invalidateCachePrefix } from "../utils/cache.js";
 
 const addVideoToPlaylistUtility = async (videoId, playlistId, req) => {
   if (!videoId || !playlistId) {
@@ -127,6 +128,8 @@ const publishVideo = asyncHandler(async (req, res, next) => {
       await addVideoToPlaylistUtility(videoDoc._id, playlistId, req);
     }
   }
+
+  await invalidateCachePrefix("videos");
 
   res
     .status(201)
@@ -568,6 +571,8 @@ const updateVideo = asyncHandler(async (req, res, next) => {
     }
   }
 
+  await invalidateCachePrefix("videos");
+
   res
     .status(200)
     .json(
@@ -636,6 +641,8 @@ const deleteVideo = asyncHandler(async (req, res, next) => {
   }
 
   // console.log("Deleted video data: \n", deletedVideo);
+
+  await invalidateCachePrefix("videos");
 
   res.status(200).json(new ApiResponse(200, {}, "video deleted successfully"));
 });
@@ -908,6 +915,8 @@ const togglePublishStatus = asyncHandler(async (req, res, next) => {
   video.isPublished = !video.isPublished;
 
   await video.save({ validateBeforeSave: false });
+
+  await invalidateCachePrefix("videos");
 
   return res
     .status(200)
