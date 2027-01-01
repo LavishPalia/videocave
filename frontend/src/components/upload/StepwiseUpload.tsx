@@ -30,6 +30,9 @@ import NewChannelPlaylist from "../NewChannelPlaylist";
 import { z } from "zod";
 import { useUpdateVideoMutation } from "@/slices/videoApiSlice";
 import { useUploadManager } from "@/contexts/UploadManagerContext";
+import { VIDEO_CATEGORIES } from "@/components/CategoryPills";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
+import UnsavedChangesDialog from "@/components/UnsavedChangesDialog";
 import { useLocation, useNavigate } from "react-router-dom";
 
 interface VideoUploadFormData {
@@ -39,6 +42,9 @@ interface VideoUploadFormData {
   videoFile: File | string | null;
   thumbnail: File | string | null;
   visibility: "private" | "public";
+  category?: string;
+  tags?: string[];
+  isShort?: boolean;
   playlists?: string[];
 }
 
@@ -234,6 +240,17 @@ const Step2 = ({ data, onNext, navigateToStep }: Step2Props) => {
   const [thumbnail, setThumbnail] = useState<File | string | null>(
     data.thumbnail || null
   );
+  const [category, setCategory] = useState<string>(data.category || "General");
+  const [tagsInput, setTagsInput] = useState<string>(
+    Array.isArray(data.tags) ? data.tags.join(", ") : ""
+  );
+  const [isShort, setIsShort] = useState<boolean>(Boolean(data.isShort));
+
+  const parsedTags = tagsInput
+    .split(",")
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .slice(0, 20);
 
   const thumbnailPreview = useObjectUrl(thumbnail);
   // const [thumbnailPreview, setThumbnailPreview] = useState<string | null>(
@@ -302,7 +319,15 @@ const Step2 = ({ data, onNext, navigateToStep }: Step2Props) => {
   const handleNextClick = () => {
     setShowAllErrors(true);
     if (validateInputs()) {
-      onNext({ thumbnail, title, description, videoFile: data.videoFile });
+      onNext({
+        thumbnail,
+        title,
+        description,
+        category,
+        tags: parsedTags,
+        isShort,
+        videoFile: data.videoFile,
+      });
       setErrors({});
     }
   };
@@ -326,7 +351,15 @@ const Step2 = ({ data, onNext, navigateToStep }: Step2Props) => {
             setShowAllErrors(true);
           }
         }}
-        data={{ description, thumbnail, title, videoFile: data.videoFile }}
+        data={{
+          description,
+          thumbnail,
+          title,
+          category,
+          tags: parsedTags,
+          isShort,
+          videoFile: data.videoFile,
+        }}
         hasErrors={{
           2: hasVisibleErrors,
           3: false,
@@ -386,6 +419,53 @@ const Step2 = ({ data, onNext, navigateToStep }: Step2Props) => {
                 </p>
               )}
             </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="videoCategory"
+                  className="text-sm text-gray-300"
+                >
+                  Category
+                </label>
+                <select
+                  id="videoCategory"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="bg-[#282828] text-sm text-white border border-gray-600 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-gray-500"
+                >
+                  {VIDEO_CATEGORIES.filter((c) => c !== "All").map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="videoTags" className="text-sm text-gray-300">
+                  Tags (comma-separated)
+                </label>
+                <input
+                  id="videoTags"
+                  type="text"
+                  value={tagsInput}
+                  onChange={(e) => setTagsInput(e.target.value)}
+                  placeholder="coding, react, tutorial"
+                  className="bg-[#282828] text-sm text-white placeholder-gray-500 border border-gray-600 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-gray-500"
+                />
+              </div>
+            </div>
+
+            <label className="flex items-center gap-2.5 text-sm text-gray-200 cursor-pointer w-fit">
+              <input
+                type="checkbox"
+                checked={isShort}
+                onChange={(e) => setIsShort(e.target.checked)}
+                className="size-4 rounded border-gray-500 accent-sky-500"
+              />
+              <span>Upload as a Short (vertical video, under 60s)</span>
+            </label>
 
             <div className="flex flex-col">
               <p>Thumbnail</p>
@@ -692,6 +772,9 @@ const Step4 = ({
       title: data.title || data.videoFile.name,
       description: data.description || "",
       visibility: data.visibility === "public" ? "public" : "private",
+      category: data.category || "General",
+      tags: data.tags || [],
+      isShort: Boolean(data.isShort),
       playlistIds: SelectedPlayListIds,
     });
 
@@ -710,6 +793,9 @@ const Step4 = ({
       description: data.description,
       thumbnail: data.thumbnail,
       visibility: data.visibility,
+      category: data.category,
+      tags: data.tags,
+      isShort: data.isShort,
       playlistIds: SelectedPlayListIds,
     };
 
@@ -1037,9 +1123,46 @@ const StepwiseUpload = ({
   };
 
   const [open, setOpen] = useState(false);
-  // Every session starts fresh: opening loads the latest editData (it may have
-  // been refetched after a previous save), closing discards unsaved changes.
+  const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
+
+  const isDirty =
+    open &&
+    (type === "Upload"
+      ? Boolean(data.videoFile || data.title || data.description || data.thumbnail)
+      : JSON.stringify({
+          title: data.title,
+          description: data.description,
+          visibility: data.visibility,
+          category: data.category,
+          tags: data.tags,
+          isShort: data.isShort,
+          thumbnail: data.thumbnail,
+        }) !==
+        JSON.stringify({
+          title: editData?.title,
+          description: editData?.description,
+          visibility: editData?.visibility,
+          category: editData?.category,
+          tags: editData?.tags,
+          isShort: editData?.isShort,
+          thumbnail: editData?.thumbnail,
+        }));
+
+  useUnsavedChanges(isDirty);
+
+  const closeAndReset = () => {
+    setConfirmDiscardOpen(false);
+    setOpen(false);
+    setStep(initialStep || 1);
+    setData(type === "Edit" ? { ...editData } : {});
+  };
+
+  // Prompt before discarding unsaved changes when closing the modal.
   const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && isDirty) {
+      setConfirmDiscardOpen(true);
+      return;
+    }
     setOpen(nextOpen);
     setStep(initialStep || 1);
     setData(type === "Edit" ? { ...editData } : {});
@@ -1063,6 +1186,7 @@ const StepwiseUpload = ({
   };
 
   return (
+    <>
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         {type === "Upload" ? (
@@ -1108,11 +1232,19 @@ const StepwiseUpload = ({
             onBack={handleBack}
             navigateToStep={handleNavigateToStep}
             type={type}
-            onDone={() => handleOpenChange(false)}
+            onDone={closeAndReset}
           />
         )}
       </DialogContent>
     </Dialog>
+
+    <UnsavedChangesDialog
+      open={confirmDiscardOpen}
+      onStay={() => setConfirmDiscardOpen(false)}
+      onDiscard={closeAndReset}
+      description="You have unsaved video changes that will be lost if you close this dialog."
+    />
+    </>
   );
 };
 

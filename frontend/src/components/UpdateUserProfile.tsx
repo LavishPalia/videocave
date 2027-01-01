@@ -13,6 +13,7 @@ import LoginInput from "./LoginInput";
 import { useEffect, useState } from "react";
 import { useAppDispatch, useAppSelector } from "@/app/hooks";
 import { updateUserPostEmailVerification } from "@/slices/authSlice";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 
 const allowedMimeTypes = ["image/jpeg", "image/png", "image/gif"];
 
@@ -68,6 +69,8 @@ const UpdateUserProfile = () => {
       userName: "",
     },
   });
+
+  useUnsavedChanges(form.formState.isDirty && !showUploadProgress);
 
   // 2. Define a submit handler.
   const onSubmit = async (userData: z.infer<typeof userProfileSchema>) => {
